@@ -134,6 +134,25 @@ details.pill[open]{border:1.5px solid var(--teal)}
 .chainline{font-size:.95rem;margin:6px 0}
 .chainline button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--teal);font-weight:600}
 .biblebox{margin:8px 0;padding:8px 10px;border-radius:12px;border:1px dashed var(--line)}
+.printdoc h1{font-size:1.5rem;margin:8px 0 2px}
+.printdoc h2{font-size:1.1rem;margin:18px 0 6px;color:var(--teal)}
+.pnames{font-size:1.15rem;font-weight:600;line-height:1.6;margin:0}
+.pnames .sep{color:var(--muted);font-weight:400}
+.pcombos{margin:0;padding-left:20px;font-size:1.05rem}
+.ptable-wrap{overflow-x:auto}
+.ptable{border-collapse:collapse;width:100%;font-size:.92rem}
+.ptable th,.ptable td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.ptable th{background:var(--bg);font-weight:600}
+.pcredit{margin-top:10px}
+@media print{
+  header.top,nav.tabs,.noprint,#toast{display:none!important}
+  html,body,main,#view{background:#fff!important;color:#000!important;padding:0!important;margin:0!important;max-width:none!important}
+  .printdoc,.printdoc *{color:#000!important}
+  .ptable th,.ptable td{border-color:#888!important}
+  .ptable th{background:#eee!important}
+  .ptable-wrap{overflow:visible}
+  tr{break-inside:avoid}
+}
 .namefacts{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:2px 0 8px;font-size:.95rem}
 .namefacts dt{color:var(--muted);font-size:.85rem;align-self:center}
 .namefacts dd{margin:0}
@@ -292,7 +311,7 @@ h2.page{font-size:1.45rem;margin:12px 0 2px}
 
 <script>
 'use strict';
-const APP_VERSION = '1.13.0';
+const APP_VERSION = '1.14.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -650,7 +669,8 @@ function glossFrom(text, name){
   }
   return '';
 }
-const NAME_LINK = /^[A-Z][a-zà-ÿ'’-]+$/;
+const NAME_LINK = /^\p{Lu}[\p{Ll}'’-]+$/u;
+const litGloss = t => { const m = (t || '').match(/\b(?:literally|translated as|translates (?:as|to))\b[^"“.]{0,30}["“]([^"”]{2,60})["”]/i); return m ? m[1].trim().replace(/[.,;:]+$/, '') : ''; };
 async function wiktNameSense(name){
   const pg = await fetchPage(name);
   const sec = pg && langSection(pg.doc, 'English');
@@ -712,10 +732,11 @@ async function wikipediaName(word){
   const strong = sents.filter(x => /\bmean(s|ing|t)?\b/i.test(x));
   const weaker = sents.filter(x => !strong.includes(x) && /derived from|derives from|derivative of|comes from|form of|named after|origin(ally)?\b|diminutive|short for|translat/i.test(x));
   info.meaning = strong.concat(weaker).slice(0, 3);
-  info.gloss = glossFrom(strong.join(' '), word);
+  // "means "…"" first; otherwise "literally (translated as) "…"" anywhere in the meaning sentences (Eliana: "My God has answered")
+  info.gloss = glossFrom(strong.join(' '), word) || litGloss(info.meaning.join(' '));
   const joined = info.meaning.concat([info.intro]).join(' ');
-  const rm = joined.match(/\b(?:diminutive|short form|pet form|variant|form|derivative)\s+of\s+(?:the\s+(?:[a-z]+\s+)*?name\s+)?([A-Z][a-zà-ÿ'’-]+)/)
-          || joined.match(/\b(?:diminutive|short form|pet form|variant|form|derivative)\s+of\s+[^.]{0,60}?\bname\s+([A-Z][a-zà-ÿ'’-]+)/);
+  const rm = joined.match(/\b(?:diminutive|short form|pet form|variant|form|derivative)\s+of\s+(?:the\s+(?:[a-z]+\s+)*?name\s+)?(\p{Lu}[\p{Ll}'’-]+)/u)
+          || joined.match(/\b(?:diminutive|short form|pet form|variant|form|derivative)\s+of\s+[^.]{0,60}?\bname\s+(\p{Lu}[\p{Ll}'’-]+)/u);
   if (rm && rm[1].toLowerCase() !== word.toLowerCase()) info.root = rm[1];
   return info;
 }
@@ -903,7 +924,11 @@ function nameMeaningLine(ni){
 async function attachStored(res){
   try{
     let ni = res.nameInfo;
-    while (ni){ if (!('stored' in ni)){ ni.stored = await storedName(ni.name); if (ni.stored && ni.stored.o) ni.origin = {lang: ni.stored.o, code: originCode(ni.stored.o)}; } ni = ni.rootInfo; }
+    while (ni){
+      // look-ups saved earlier: add the "literally …" meaning, and repair roots cut short at accented letters (Aeli -> Aeliāna)
+      if (!ni.gloss && ni.meaning && ni.meaning.length) ni.gloss = litGloss(ni.meaning.join(' '));
+      if (ni.root){ const full = ((ni.meaning || []).concat([ni.intro || '']).join(' ').match(new RegExp('\\b' + ni.root + '\\p{Ll}+', 'u')) || [])[0]; if (full){ ni.root = full; ni.rootInfo = null; } }
+      if (!('stored' in ni)){ ni.stored = await storedName(ni.name); if (ni.stored && ni.stored.o) ni.origin = {lang: ni.stored.o, code: originCode(ni.stored.o)}; } ni = ni.rootInfo; }
     if (!res.nameInfo && !res.notFound && /^\p{Lu}[\p{L}'’-]*$/u.test(res.word || '')){
       const st = await storedName(res.word);
       if (st) res.nameInfo = {name: st.n, kind: '', meaning: [], intro: '', title: '', url: '', related: [], stored: st, origin: st.o ? {lang: st.o, code: originCode(st.o)} : null};
@@ -1218,18 +1243,20 @@ function removeItem(l, itemId){
 function route(){
   const h = location.hash.replace(/^#/,'');
   if (h.startsWith('list/')) return {name:'list', id:h.slice(5)};
+  if (h.startsWith('print/')) return {name:'print', id:h.slice(6)};
   if (h === 'lists' || h === 'settings') return {name:h};
   return {name:'search'};
 }
 function render(){
   const r = route();
   document.querySelectorAll('nav.tabs a').forEach(a => {
-    const on = a.dataset.tab === (r.name==='list' ? 'lists' : r.name);
+    const on = a.dataset.tab === (r.name==='list' || r.name==='print' ? 'lists' : r.name);
     on ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
   });
   if (r.name === 'search') renderSearch();
   else if (r.name === 'lists') renderLists();
   else if (r.name === 'list') renderList(r.id);
+  else if (r.name === 'print') renderPrint(r.id);
   else renderSettings();
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
@@ -1382,7 +1409,7 @@ function renderResults(res){
     <p class="credit">Sources: ${res.url ? `<a href="${esc(res.url)}">Wiktionary “${esc(res.title)}”</a> (CC BY-SA 4.0)` : 'Wiktionary (no entry)'}${alt.length ? ' · <a href="https://www.datamuse.com/api/">Datamuse</a> (WordNet)' : ''}${res.wd ? ` · <a href="${esc(res.wd.url)}">Wikidata</a> (CC0)` : ''}${res.nameInfo && res.nameInfo.url ? ` · <a href="${esc(res.nameInfo.url)}">Wikipedia</a> (CC BY-SA 4.0)` : ''}${res.nameInfo && (res.nameInfo.yonge || (res.nameInfo.rootInfo && res.nameInfo.rootInfo.yonge)) ? ` · ${esc(BOOKS.yonge.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.bardsley ? ` · ${esc(BOOKS.bardsley.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.stored ? ' · Names: Wiktionary via <a href="https://kaikki.org/">Kaikki.org</a> (CC BY-SA 4.0), <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible</a> (Tyndale House, CC BY 4.0)' : ''}${res.nameInfo && res.nameInfo.bible ? ` · Hitchcock’s Bible Names (public domain, via <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0)` : ''}. Respellings marked <span class="tag auto">auto</span> are machine-generated from the transliteration.</p>`;
   r.querySelectorAll('[data-name-search]').forEach(b => b.onclick = () => { window.scrollTo(0,0); doSearch(b.dataset.nameSearch); });
   r.querySelectorAll('[data-popnames]').forEach(b => b.onclick = () => popularNamesSheet(res));
-  r.querySelector('[data-save="meaning"]').onclick = () => saveSheet(meaningItem, () => renderResults(res));
+  r.querySelectorAll('[data-save="meaning"]').forEach(b => b.onclick = () => saveSheet(meaningItem, () => renderResults(res)));
   r.querySelectorAll('[data-save-c]').forEach(b => b.onclick = () => {
     const t = cardTerms(res, b.dataset.saveC)[+b.dataset.i];
     const c = b.dataset.saveC;
@@ -1446,7 +1473,7 @@ function nameFactsHTML(ni){
   const rows = [
     ['Transliteration', st.tr ? esc(st.tr) : ''],
     ['Origin', st.o ? esc(st.o) : ''],
-    ['Meaning', storedMeaningHTML(st) || (st.via ? `${esc(st.rel || 'form')} of <button type="button" class="linkbtn" data-name-search="${esc(st.via)}">${esc(st.via)}</button>` : '<span class="muted">not recorded</span>')],
+    ['Meaning', storedMeaningHTML(st) || ((ni.wiktGloss || ni.gloss) ? `<b>${esc(ni.wiktGloss || ni.gloss)}</b> <span class="tag wp">${ni.wiktGloss ? 'Wiktionary' : 'Wikipedia'}</span>` : '') || (st.via ? `${esc(st.rel || 'form')} of <button type="button" class="linkbtn" data-name-search="${esc(st.via)}">${esc(st.via)}</button>` : '<span class="muted">not recorded</span>')],
     ['Locale', st.loc ? esc(st.loc) : ''],
     ['Original spelling', st.sp ? `<span${spLang ? langAttr(spLang) : ''}>${esc(st.sp)}</span>` : ''],
   ].filter(r => r[1]);
@@ -1477,6 +1504,7 @@ function nameCardHTML(res){
   const st = ni && ni.stored;
   const sumHTML = sm.stored ? storedMeaningHTML(st) : esc(sm.text);
   return `<details class="pill"><summary><span class="sumwrap"><span>Name meaning — ${esc(title)}</span>${sm.text ? `<span class="sumline">${sumHTML}${sm.code ? `<span class="ocode" title="${esc(ni.origin ? ni.origin.lang : '')}">${esc(sm.code)}</span>` : ''}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
+    <div style="display:flex;justify-content:flex-end"><button class="savebtn" data-save="meaning">☆ Save name</button></div>
     ${nameFactsHTML(ni)}
     ${chainHTML}
     ${ni ? nameBlockHTML(ni, 0) : ''}
@@ -1597,9 +1625,10 @@ function renderList(id){
   const head = `<p style="margin:10px 0 0"><a href="#lists" class="small">‹ All lists</a></p>
     <h2 class="page">${esc(l.name)} <span class="tag ${l.type==='compare'?'cmp':'plain'}">${l.type==='compare'?'Bridging':'Simple'}</span></h2>
     <p class="small muted" style="margin:0">${l.items.length} item${l.items.length===1?'':'s'}</p>
-    <div class="btns"><button class="btn" id="rnBtn">Rename</button><button class="btn danger" id="dlBtn">Delete list</button></div>`;
+    <div class="btns"><button class="btn primary" id="shBtn">Share / Export</button><button class="btn" id="rnBtn">Rename</button><button class="btn danger" id="dlBtn">Delete list</button></div>`;
   if (l.type === 'compare') v.innerHTML = head + compareHTML(l);
   else v.innerHTML = head + `<div class="pill static">${l.items.length ? [...l.items].reverse().map(it => itemHTML(it, {remove:true})).join('') : '<p class="empty">Nothing saved yet. Search for a word and tap ☆ Save.</p>'}</div>`;
+  $('#shBtn').onclick = () => shareSheet(l);
   $('#rnBtn').onclick = () => promptSheet('Rename list', l.name, 'Rename', n => { l.name = n; saveLists(); render(); });
   $('#dlBtn').onclick = () => confirmSheet('Delete list?', `“${l.name}” and its ${l.items.length} item(s) will be removed from this device.`, 'Delete', () => { lists = lists.filter(x => x !== l); saveLists(); location.hash = 'lists'; });
   v.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { const it = l.items.find(i=>i.id===b.dataset.rm); removeItem(l, b.dataset.rm); saveLists(); render(); toast(`Removed “${it ? dwText(it) : ''}”`); });
@@ -1787,13 +1816,107 @@ function wireCompare(l){
 }
 
 /* ---------- Export / Import ---------- */
-function exportData(){
-  const data = {app:'bridging-terms', format:1, exported:new Date().toISOString(), lists};
+function exportData(only){
+  const out = only && only.items ? [only] : lists;
+  const data = {app:'bridging-terms', format:1, exported:new Date().toISOString(), lists: out};
   const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
-  a.download = 'bridging-terms-lists-' + new Date().toISOString().slice(0,10) + '.json';
+  a.download = (out.length === 1 && only && only.items ? fileSafe(only.name) : 'bridging-terms-lists') + '-' + new Date().toISOString().slice(0,10) + '.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
-  toast('Exported ' + lists.length + ' list(s)');
+  toast('Exported ' + out.length + ' list(s)');
+}
+/* ---------- Share / Export a list ---------- */
+const fileSafe = n => (n || 'list').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'list';
+function shareSheet(l){
+  openSheet(`<h2 id="sheetTitle">Share / Export “${esc(l.name)}”</h2>
+    <p class="small muted" style="margin:0 0 6px">The export has 3 parts: the names, any saved combinations, and a table (Name, Transliteration, Origin, Meaning, Locale, Original spelling).</p>
+    <button class="btn choice" data-pdf style="width:100%;margin:4px 0"><b>Print / Save as PDF</b><small>a clean page you can print, save as PDF or send</small></button>
+    <button class="btn choice" data-csv style="width:100%;margin:4px 0"><b>Spreadsheet (CSV)</b><small>the table, opens in Excel, Numbers or Google Sheets</small></button>
+    <button class="btn choice" data-json style="width:100%;margin:4px 0"><b>Backup file (JSON)</b><small>the whole list, to import into Bridging Terms on another device</small></button>
+    <div class="info small" style="margin-top:8px">Live shared lists (both of you see changes as they happen) are coming next.</div>
+    <div class="btns"><button class="btn" data-x>Close</button></div>`, sh => {
+    sh.querySelector('[data-x]').onclick = closeSheet;
+    sh.querySelector('[data-pdf]').onclick = () => { closeSheet(); location.hash = 'print/' + l.id; };
+    sh.querySelector('[data-csv]').onclick = async () => { closeSheet(); await shareCSV(l, false); };
+    sh.querySelector('[data-json]').onclick = () => { closeSheet(); exportData(l); };
+  });
+}
+// Words saved before v1.13 have no name record: fill it from the stored names (local files, quick)
+async function fillNameRecords(l){
+  let changed = false;
+  for (const it of l.items){
+    if (it.nm || it.lang !== 'en' || !/^[\p{L}'’-]+$/u.test(it.word || '')) continue;
+    try{
+      const st = await storedName(it.word);
+      if (st){ const r = {}; ['m','o','tr','sp','loc','k'].forEach(f => { if (st[f]) r[f] = Array.isArray(st[f]) ? st[f].slice(0, 3) : st[f]; }); if (Object.keys(r).length){ it.nm = r; changed = true; } }
+    }catch(e){}
+  }
+  if (changed) saveLists();
+}
+const spLangOf = sp => /[֐-׿]/.test(sp) ? 'he' : /[؀-ۿ]/.test(sp) ? 'ar' : /[Ͱ-Ͽἀ-῿]/.test(sp) ? 'grc' : /[Ѐ-ӿ]/.test(sp) ? 'ru' : '';
+// One table row per word: Name, Transliteration, Origin, Meaning(s), Locale, Original spelling
+function exportRow(it){
+  const nm = it.nm || {};
+  const nonLatin = isNonLatin(it.word);
+  // saved translations read "gloss — English word"; drop the repeat when both are the same ("peace — peace")
+  const plain = (it.meaning || '').replace(/\s*\([A-Z]{3}\)\s*$/, '').split(' — ').filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).join(' — ');
+  const meanings = nm.m && nm.m.length ? nm.m : (plain ? [plain] : []);
+  return {
+    name: dwText(it),
+    tr: nm.tr || (nonLatin ? cap((it.tr || it.autoTr || '').split(/\s*[,;\/]\s*/)[0]) : ''),
+    origin: nm.o || (it.lang !== 'en' ? (L[it.lang] ? langName(it.lang) : (it.langName || it.lang)) : ''),
+    meanings, loc: nm.loc || '',
+    sp: nm.sp || (nonLatin ? it.word : ''),
+    spLang: nm.sp ? spLangOf(nm.sp) : (nonLatin ? it.lang : ''),
+  };
+}
+function csvText(l){
+  const q = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+  const head = ['Name','Transliteration','Origin','Meaning','Locale','Original spelling'];
+  const rows = l.items.map(exportRow).map(r => [r.name, r.tr, r.origin, r.meanings.join(' · '), r.loc, r.sp]);
+  return '﻿' + [head].concat(rows).map(r => r.map(x => q(String(x || ''))).join(',')).join('\r\n') + '\r\n';
+}
+async function shareCSV(l, viaShare){
+  await fillNameRecords(l);
+  const name = fileSafe(l.name) + '-' + new Date().toISOString().slice(0,10) + '.csv';
+  const blob = new Blob([csvText(l)], {type:'text/csv'});
+  if (viaShare){
+    const file = new File([blob], name, {type:'text/csv'});
+    try{ await navigator.share({files:[file], title: l.name}); return; }catch(e){ if (e && e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('Spreadsheet downloaded');
+}
+// Printable page: 1 names · 2 combinations (if any) · then the table
+async function renderPrint(id){
+  const l = getList(id); const v = $('#view');
+  if (!l){ v.innerHTML = `<p class="empty">This list no longer exists.</p><div class="btns"><a class="btn" href="#lists">Back to lists</a></div>`; return; }
+  v.innerHTML = '<p class="muted">Preparing…</p>';
+  await fillNameRecords(l);
+  if (route().name !== 'print') return;
+  const item = itId => l.items.find(i => i.id === itId);
+  const rows = l.items.map(exportRow);
+  const combos = (l.combos || []).filter(c => c.slots.slice(0, c.n).some(s => s && item(s)));
+  let canShareFiles = false;
+  try{ canShareFiles = !!(navigator.canShare && navigator.canShare({files:[new File(['x'], 'x.csv', {type:'text/csv'})]})); }catch(e){}
+  v.innerHTML = `<div class="noprint" style="margin:10px 0 0"><a href="#list/${esc(l.id)}" class="small">‹ Back to the list</a></div>
+    <div class="btns noprint"><button class="btn primary" id="prBtn">Print / Save as PDF</button><button class="btn" id="csvBtn">Download spreadsheet</button>${canShareFiles ? '<button class="btn" id="csvShare">Send spreadsheet…</button>' : ''}</div>
+    <p class="small muted noprint" style="margin:0 0 8px">Tip: in the print window choose “Save as PDF” to keep or send it as a file.</p>
+    <article class="printdoc">
+      <h1>${esc(l.name)}</h1>
+      <p class="small muted">${l.items.length} name${l.items.length === 1 ? '' : 's'} · ${esc(fmtDate(new Date().toISOString()))} · Bridging Terms</p>
+      <h2>1. Names</h2>
+      ${l.items.length ? `<p class="pnames">${l.items.map(it => `<span${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</span>`).join('<span class="sep"> · </span>')}</p>` : '<p class="muted">No names yet.</p>'}
+      ${combos.length ? `<h2>2. Combinations</h2><ul class="pcombos">${combos.map(c => `<li><b>${esc(c.slots.slice(0, c.n).map(s => { const it = item(s); return it ? dwText(it) : '—'; }).join(' '))}</b></li>`).join('')}</ul>` : ''}
+      <h2>${combos.length ? '3' : '2'}. Table</h2>
+      <div class="ptable-wrap"><table class="ptable"><thead><tr><th>Name</th><th>Transliteration</th><th>Origin</th><th>Meaning</th><th>Locale</th><th>Original spelling</th></tr></thead>
+      <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.tr)}</td><td>${esc(r.origin)}</td><td>${r.meanings.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ')}</td><td>${esc(r.loc)}</td><td${r.spLang ? langAttr(r.spLang) : ''}>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small muted pcredit">Meanings: most likely first, in bold. Sources: names checked by hand, STEPBible lexicons (Tyndale House, CC BY 4.0), Wiktionary (CC BY-SA 4.0).</p>
+    </article>`;
+  $('#prBtn').onclick = () => window.print();
+  $('#csvBtn').onclick = () => shareCSV(l, false);
+  if ($('#csvShare')) $('#csvShare').onclick = () => shareCSV(l, true);
 }
 $('#importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;

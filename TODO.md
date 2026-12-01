@@ -80,9 +80,15 @@
 - [x] Saved list words keep a name record (meanings, origin, spelling, transliteration, locale) for export/sharing; import keeps it; import no longer loses the Datamuse/Wikidata source label
 - [x] Look-ups saved before this version get the stored-name data when reopened
 
+## Done (v1.14.0, 1 Dec 2026)
+- [x] Share / Export button on each list: Print / Save as PDF page (1 names · 2 combinations if any · table: Name, Transliteration, Origin, Meaning, Locale, Original spelling), spreadsheet (CSV, opens in Excel), backup file (JSON) for one list; "Send spreadsheet…" uses the phone's share menu where supported
+- [x] Words saved before v1.13 get their name details filled in from the stored names when exported
+- [x] "☆ Save name" button on the Name meaning card (saving was only in the Meaning card)
+- [x] Meanings written as "literally translated as …" on Wikipedia are now picked up (Eliana: "my God has answered"); the name card shows that live meaning instead of "not recorded"
+- [x] Root names with accented letters no longer cut short (Aeli → Aeliāna), also fixed in look-ups saved earlier
+
 ## Next (names & lists)
-- [ ] Share a list as a link (list packed into the link, read-only preview + "Add to my lists"), and the phone share button
-- [ ] Export a list: 1 names · 2 combinations (if any) · 3 table (Name, Transliteration, Origin, Meaning, Locale, Original spelling) as Print/PDF, plus CSV
+- [ ] Live shared lists: one list both people see and edit, changes appear for both (needs a free cloud database — see notes in chat, Dec 2026)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time
 - [ ] Wikidata "same name in other languages" links (Luke ↔ Λουκᾶς ↔ Lukas ↔ Luca)
