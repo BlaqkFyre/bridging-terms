@@ -94,7 +94,19 @@
 - [x] Name meaning panel shows for every name (any word typed with a capital, or with name data), even names no source knows; "Popular meanings on name websites…" is always the last thing in the panel; ✎ Your note and ☆ Save name at the top
 - Checked: the name sites can't be read by the app (they don't allow other sites to read or embed them, and their terms don't allow copying), hence the notes
 
+## Done (v1.16.0, 1 Dec 2026) — A + C refresh (design canvas "Bridging Terms — mobile refresh ideas")
+- [x] Every part of the app has its own colour (Search teal, Lists indigo, Settings slate in Classic): header band with icon and title, a path on deeper screens (Lists › Baby names) with a back button, filled active tab, main buttons
+- [x] Search: search box and Names / Words switch in the Search band; with Names, matching names appear as you type (stored names, works offline) with origin mark, bold meaning, ✎ notes and ☆ save; tapping one opens a quick-look panel (Open full page, Save, Note, Name websites)
+- [x] Name page: big name card (origin mark, girl/boy/surname, checked, transliteration · spelling, meanings, tiles Transliteration / Origin / Locale / Original spelling), then "More about this name", "Popular meanings on name websites", dictionary meaning, word history, your languages; fixed action row (Save to a list · Note · Sites)
+- [x] Lists: list cards; a list has Names / Combos / Table tabs (Simple lists: Names / Table), name cards in saved order, Export / Share / More, "Add a name" button; saved combinations show their meanings
+- [x] Settings: cards for Appearance (Mode, Style, Font), Languages, Your data; sources tucked into "Where the words and meanings come from"
+- [x] Three new styles: Sunflower Field (with a row of sunflowers along the bottom), Olive Grove, Midnight Gold — each with its own three section colours (all styles have them)
+- [x] Font for names and titles: Space Grotesk, Fraunces or Nunito (body text stays Inter)
+- [x] Origin marks: coloured dot + language name (Hebrew/Semitic, Greek, Latin & Romance, English, Germanic, Celtic, Asian, other)
+- [x] Notes: shown with just ✎ (no site), and each note can be edited or removed
+
 ## Next (names & lists)
+- [ ] Later (from idea B): favourites ★ and filters (girl / boy / origin) in lists; drag to reorder
 - [ ] Live shared lists: one list both people see and edit, changes appear for both (needs a free cloud database — see notes in chat, Dec 2026)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time
