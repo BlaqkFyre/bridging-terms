@@ -134,6 +134,10 @@ details.pill[open]{border:1.5px solid var(--teal)}
 .chainline{font-size:.95rem;margin:6px 0}
 .chainline button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--teal);font-weight:600}
 .biblebox{margin:8px 0;padding:8px 10px;border-radius:12px;border:1px dashed var(--line)}
+.namefacts{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:2px 0 8px;font-size:.95rem}
+.namefacts dt{color:var(--muted);font-size:.85rem;align-self:center}
+.namefacts dd{margin:0}
+.linkbtn{border:0;background:none;padding:0;color:var(--teal);font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 .pill>summary .meta{color:var(--muted);font-weight:400;font-size:.88rem;display:flex;align-items:center;gap:6px;flex:none}
 .pill>summary .chev{transition:transform .15s;display:inline-block}
 details.pill[open]>summary .chev{transform:rotate(180deg)}
@@ -288,7 +292,7 @@ h2.page{font-size:1.45rem;margin:12px 0 2px}
 
 <script>
 'use strict';
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.13.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -632,7 +636,8 @@ const DERIV = /\b(diminutive|short(?:ened)? form|short|pet form|hypocoristic|nic
 const ORIGIN_CODES = {Hebrew:'HEB','Biblical Hebrew':'HEB',Aramaic:'ARC',Greek:'GRK','Ancient Greek':'GRK','Koine Greek':'GRK',Latin:'LAT','Late Latin':'LAT',Russian:'RUS',Ukrainian:'UKR',Polish:'POL',Czech:'CZE',
   German:'GER','Old High German':'GER','Middle High German':'GER',French:'FRE','Old French':'FRE','Anglo-Norman':'FRE',Italian:'ITA',Spanish:'SPA',Portuguese:'POR',Dutch:'DUT',
   English:'ENG','Old English':'ENG','Middle English':'ENG',Irish:'IRI','Old Irish':'IRI','Scottish Gaelic':'SCO',Welsh:'WEL',Celtic:'CEL',Norse:'NOR','Old Norse':'NOR',Swedish:'SWE',Danish:'DAN',Norwegian:'NOR',Finnish:'FIN',Hungarian:'HUN',
-  Arabic:'ARA',Persian:'PER',Turkish:'TUR',Sanskrit:'SAN',Hindi:'HIN',Japanese:'JPN',Chinese:'CHI',Korean:'KOR',Germanic:'GER','Proto-Germanic':'GER',Sabine:'LAT',Etruscan:'ETR',Egyptian:'EGY',Akkadian:'AKK',Phoenician:'PHO'};
+  Arabic:'ARA',Persian:'PER',Turkish:'TUR',Sanskrit:'SAN',Hindi:'HIN',Japanese:'JPN',Chinese:'CHI',Korean:'KOR',Germanic:'GER','Proto-Germanic':'GER',Sabine:'LAT',Etruscan:'ETR',Egyptian:'EGY',Akkadian:'AKK',Phoenician:'PHO',
+  Slavic:'SLA',Slavonic:'SLA',Scottish:'SCO',Hawaiian:'HAW',Frisian:'FRI',Gothic:'GOT',Icelandic:'ICE',Cornish:'COR',Breton:'BRE',Manx:'MAN',Basque:'BAS',Armenian:'ARM',Georgian:'GEO',Swahili:'SWA',Yoruba:'YOR',Maori:'MAO',Yiddish:'YID',Coptic:'COP',Bulgarian:'BUL',Serbian:'SRB',Croatian:'CRO',Lithuanian:'LIT',Latvian:'LAV',Estonian:'EST',Romanian:'ROM',Catalan:'CAT',Occitan:'OCC'};
 const ORIGIN_RE = new RegExp('\\b(' + Object.keys(ORIGIN_CODES).sort((a,b) => b.length - a.length).join('|') + ')\\b');
 const originOf = text => { const m = (text || '').match(ORIGIN_RE); return m ? {lang: m[1], code: ORIGIN_CODES[m[1]]} : null; };
 // A short gloss in quotes, e.g. … means "man from Lucania" / Hebrew … (…, “who is like God?”)
@@ -718,22 +723,25 @@ async function nameMeaning(word, depth = 0, seen = new Set(), typedAsName = fals
   if (!/^[\p{L}'’-]+$/u.test(word)) return null;
   const name = word[0].toUpperCase() + word.slice(1);
   seen.add(name.toLowerCase());
-  const [wk, wp] = await Promise.all([wiktNameSense(name).catch(() => null), wikipediaName(name).catch(() => null)]);
+  const [wk, wp, st] = await Promise.all([wiktNameSense(name).catch(() => null), wikipediaName(name).catch(() => null), storedName(name).catch(() => null)]);
   // old books: first names (Yonge) always; the big surname dictionary (Bardsley) only when this looks like a name
   const yg = await bookEntry('yonge', name);
   const nameLike = typedAsName || depth > 0 || (wk && wk.text) || wp;
   const bd = yg || !nameLike ? null : await bookEntry('bardsley', name);
   if (!wp && !(wk && wk.text)){
     const bm = await bibleMeaning(name);
-    if (!bm && !yg && !bd) return null;
-    return {name, kind: yg ? (yg.e.g === 'm' ? 'male given name' : 'female given name') : bm ? 'Bible name' : 'surname', meaning:[], intro:'', title:'', url:'', bible: bm, related: [], yonge: yg, bardsley: bd, origin: yongeOrigin(yg && yg.e)};
+    if (!bm && !yg && !bd && !st) return null;
+    const stKind = st && st.k ? (st.k.includes('s') && st.k.length === 1 ? 'surname' : st.k.includes('f') && !st.k.includes('m') ? 'female given name' : st.k.includes('m') && !st.k.includes('f') ? 'male given name' : 'given name') : '';
+    return {name, kind: stKind || (yg ? (yg.e.g === 'm' ? 'male given name' : 'female given name') : bm ? 'Bible name' : 'surname'), meaning:[], intro:'', title:'', url:'', bible: bm, related: [], yonge: yg, bardsley: bd, stored: st,
+      origin: st && st.o ? {lang: st.o, code: originCode(st.o)} : yongeOrigin(yg && yg.e)};
   }
   const info = Object.assign({name, kind: '', wdUrl: '', title: '', url: '', meaning: [], intro: ''}, wp || {});
   info.name = name;
   if (wk && wk.text){ info.wikt = wk.text; info.wiktUrl = wk.url; info.wiktEty = (wk.etymology || [])[0] || ''; if (!info.kind) info.kind = /female/i.test(wk.text) ? 'female given name' : /male/i.test(wk.text) ? 'male given name' : 'name'; }
   if (wk){ info.related = wk.related || []; info.wiktGloss = wk.gloss || ''; info.origin = wk.origin || null; }
   info.bible = await bibleMeaning(name);
-  info.yonge = yg; info.bardsley = bd;
+  info.yonge = yg; info.bardsley = bd; info.stored = st;
+  if (st && st.o) info.origin = {lang: st.o, code: originCode(st.o)};
   if (!info.origin && yg) info.origin = yongeOrigin(yg.e);
   const root = (wk && wk.root) || (wp && wp.root) || '';
   if (root && depth < 2 && !seen.has(root.toLowerCase())){
@@ -752,6 +760,33 @@ function bibleMeaning(name){
     if (same && map[same[1].toLowerCase()]) m = `${map[same[1].toLowerCase()]} (same as ${same[1]})`;
     return m || '';
   });
+}
+// Stored names (data/names/<letter>.json, built by tools/build_names.py): short meanings (most likely first),
+// origin, original spelling, transliteration and locale for ~60,000 names. Hand-checked meanings for common names win;
+// then STEPBible (Bible names) and Wiktionary. One small file per first letter, loaded only when needed.
+const nameKey = n => (n || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+const nameFiles = {};
+function storedName(name){
+  const k = nameKey(name); if (!k) return Promise.resolve(null);
+  const f = /^[a-z]/.test(k) ? k[0] : '_';
+  if (!nameFiles[f]) nameFiles[f] = fetch(`data/names/${f}.json`).then(r => r.ok ? r.json() : {names:{}}).then(j => j.names || {}).catch(() => { nameFiles[f] = null; return {}; });
+  return nameFiles[f].then(m => m[k] || null);
+}
+const storedHasMeaning = st => !!(st && st.m && st.m.length);
+// "<b>place name</b> · light (popular)" — most likely meaning first and bold
+const storedMeaningHTML = st => storedHasMeaning(st) ? st.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : '';
+const originCode = o => !o ? '' : (ORIGIN_CODES[o] || o.replace(/^(Old|Middle|Ancient|Scottish) /, '').slice(0, 3).toUpperCase());
+// The compact name record kept on saved list words (used by export and sharing)
+function nameRecord(ni){
+  if (!ni) return undefined;
+  const st = ni.stored;
+  const r = {};
+  if (storedHasMeaning(st)) r.m = st.m.slice(0, 3);
+  else { const sm = nameSummary(ni); if (sm.text && (ni.wiktGloss || ni.gloss || ni.root || ni.bible || ni.yonge || ni.bardsley)) r.m = [sm.text]; }
+  const o = (st && st.o) || (ni.origin && ni.origin.lang); if (o) r.o = o;
+  ['tr','sp','loc'].forEach(f => { if (st && st[f]) r[f] = st[f]; });
+  if (st && st.k) r.k = st.k;
+  return Object.keys(r).length ? r : undefined;
 }
 // Old name books (public domain), read straight from the Internet Archive the first time they are needed,
 // turned into a small index and kept on the device (IndexedDB) so later look-ups are instant and work offline.
@@ -835,18 +870,22 @@ function bardsleyShort(txt){
 function nameSummary(ni){
   if (!ni) return {text:'', code:''};
   const code = ni.origin ? ni.origin.code : '';
-  const gloss = ni.wiktGloss || (ni.yonge && ni.yonge.e.m) || ni.gloss || '';
-  if (gloss) return {text: gloss, code: code || (ni.yonge ? (yongeOrigin(ni.yonge.e) || {}).code || '' : '')};
+  // 1. stored short meanings (checked by hand / STEPBible / Wiktionary)
+  if (storedHasMeaning(ni.stored)) return {text: ni.stored.m.join(' · '), code, stored: true};
+  // 2. modern live sources; the old books (Yonge 1884, Hitchcock 1869, Bardsley 1901) only when nothing modern exists
+  const gloss = ni.wiktGloss || ni.gloss || '';
+  if (gloss) return {text: gloss, code};
   if (ni.root){
     const chain = []; let r = ni.rootInfo, rootGloss = '';
-    while (r){ if (!rootGloss) rootGloss = r.wiktGloss || (r.yonge && r.yonge.e.m) || r.gloss || ''; if (r.root) chain.push(r.root); r = r.rootInfo; }
+    while (r){ if (!rootGloss) rootGloss = (storedHasMeaning(r.stored) && r.stored.m[0]) || r.wiktGloss || r.gloss || ''; if (r.root) chain.push(r.root); r = r.rootInfo; }
     if (!ni.rootInfo || !ni.rootInfo.root) { /* nothing deeper */ }
     const deeper = chain.length ? ` (from ${chain[chain.length - 1]})` : '';
     const rel = {short:'short for', 'shortened form':'short form', nickname:'nickname for'}[ni.relation] || ((ni.relation || 'form') + ' of');
     return {text: `${rel} ${ni.root}${rootGloss ? ` — “${rootGloss}”` : deeper}`, code: code || (ni.rootInfo && ni.rootInfo.origin ? ni.rootInfo.origin.code : '')};
   }
-  if (ni.bible) return {text: ni.bible.split(';').slice(0, 2).join(';').trim(), code: code || 'HEB'};
-  if (ni.bardsley) return {text: bardsleyShort(ni.bardsley.e), code: code || 'ENG'};
+  if (ni.yonge) return {text: ni.yonge.e.m + ' (old reading)', code: code || (yongeOrigin(ni.yonge.e) || {}).code || '', old: true};
+  if (ni.bible) return {text: ni.bible.split(';').slice(0, 2).join(';').trim() + ' (old reading)', code: code || 'HEB', old: true};
+  if (ni.bardsley) return {text: bardsleyShort(ni.bardsley.e), code: code || 'ENG', old: true};
   if (ni.origin) return {text: `from ${ni.origin.lang}`, code};
   return {text: ni.kind || '', code};
 }
@@ -854,18 +893,30 @@ function nameSummary(ni){
 function nameMeaningLine(ni){
   if (!ni) return '';
   const sm = nameSummary(ni);
-  if (sm.text && (ni.gloss || ni.wiktGloss || ni.root || ni.bible || ni.yonge || ni.bardsley)) return sm.text + (sm.code ? ` (${sm.code})` : '');
+  if (sm.text && (sm.stored || ni.gloss || ni.wiktGloss || ni.root || ni.bible || ni.yonge || ni.bardsley)) return sm.text + (sm.code ? ` (${sm.code})` : '');
   if (ni.meaning && ni.meaning.length) return ni.meaning[0];
   if (ni.root && ni.rootInfo){ const r = nameMeaningLine(ni.rootInfo); return `${cap(ni.relation || 'form')} of ${ni.root}${r ? ': ' + r : ''}`; }
   return ni.wiktEty || '';
 }
 
+// Look-ups saved before v1.13 have no stored-name data: add it when they are reopened
+async function attachStored(res){
+  try{
+    let ni = res.nameInfo;
+    while (ni){ if (!('stored' in ni)){ ni.stored = await storedName(ni.name); if (ni.stored && ni.stored.o) ni.origin = {lang: ni.stored.o, code: originCode(ni.stored.o)}; } ni = ni.rootInfo; }
+    if (!res.nameInfo && !res.notFound && /^\p{Lu}[\p{L}'’-]*$/u.test(res.word || '')){
+      const st = await storedName(res.word);
+      if (st) res.nameInfo = {name: st.n, kind: '', meaning: [], intro: '', title: '', url: '', related: [], stored: st, origin: st.o ? {lang: st.o, code: originCode(st.o)} : null};
+    }
+  }catch(e){}
+  return res;
+}
 async function lookup(word, code){
   const key = code + '|' + word.trim().toLowerCase();
   const cache = store.get(CACHE_KEY, {});
-  if (cache[key]) return Object.assign({cached:true}, cache[key]);
+  if (cache[key]) return attachStored(Object.assign({cached:true}, cache[key]));
   const saved = await backup.get('lk:' + CACHE_KEY + ':' + key);   // full history of look-ups (no size limit worth worrying about)
-  if (saved) return Object.assign({cached:true}, saved);
+  if (saved) return attachStored(Object.assign({cached:true}, saved));
   const lang = L[code];
   const base = titleForm(word, code);
   const capd = base[0].toUpperCase() + base.slice(1);
@@ -1305,7 +1356,7 @@ function renderResults(res){
   const m0 = res.meanings[0];
   const first = m0 ? m0.defs[0] + (/Proper noun/i.test(m0.pos) ? nmSent : '')
     : (res.name ? res.name.meanings[0].defs[0] + nmSent : ((alt[0] && alt[0].def) || (res.wd && res.wd.description) || nmSent.trim()));
-  const meaningItem = {word: res.title, lang: code, langName: langName(code), tr:'', respell:'', ipa:'', meaning: first, source: res.noWiktionary ? (alt.length ? 'datamuse' : 'wikidata') : 'wiktionary', url: res.url || (res.wd && res.wd.url) || ''};
+  const meaningItem = {word: res.title, lang: code, langName: langName(code), tr:'', respell:'', ipa:'', meaning: first, nm: nameRecord(res.nameInfo), source: res.noWiktionary ? (alt.length ? 'datamuse' : 'wikidata') : 'wiktionary', url: res.url || (res.wd && res.wd.url) || ''};
   const wdLine = res.wd ? `<p class="small" style="margin:8px 0 0"><span class="tag wd">Wikidata</span> <a href="${esc(res.wd.url)}">${esc(res.wd.label)}</a>${res.wd.description ? ' — ' + esc(res.wd.description) : ''}</p>` : '';
   const altBlock = alt.length ? `<div class="alt"><div class="small muted" style="margin:6px 0 2px">${res.meanings.length ? 'Second source' : 'Definitions'} <span class="tag dm">Datamuse (WordNet)</span></div>
       <ul class="defs alt-defs">${alt.map(a => `<li>${a.pos ? `<i>${esc(a.pos)}</i> — ` : ''}${esc(a.def)}</li>`).join('')}</ul></div>` : '';
@@ -1328,7 +1379,7 @@ function renderResults(res){
     ${res.pivot ? `<div class="info">Translations are matched through the English word <b>${esc(res.pivot)}</b> (the first English gloss), so they may be approximate.</div>` : ''}
     ${!cmp.length ? '<p class="empty">Add compare languages above to see this word in other languages.</p>' : ''}
     <div class="cards">${cmp.map(c => langCard(res, c)).join('')}</div>
-    <p class="credit">Sources: ${res.url ? `<a href="${esc(res.url)}">Wiktionary “${esc(res.title)}”</a> (CC BY-SA 4.0)` : 'Wiktionary (no entry)'}${alt.length ? ' · <a href="https://www.datamuse.com/api/">Datamuse</a> (WordNet)' : ''}${res.wd ? ` · <a href="${esc(res.wd.url)}">Wikidata</a> (CC0)` : ''}${res.nameInfo && res.nameInfo.url ? ` · <a href="${esc(res.nameInfo.url)}">Wikipedia</a> (CC BY-SA 4.0)` : ''}${res.nameInfo && (res.nameInfo.yonge || (res.nameInfo.rootInfo && res.nameInfo.rootInfo.yonge)) ? ` · ${esc(BOOKS.yonge.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.bardsley ? ` · ${esc(BOOKS.bardsley.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.bible ? ` · Hitchcock’s Bible Names (public domain, via <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0)` : ''}. Respellings marked <span class="tag auto">auto</span> are machine-generated from the transliteration.</p>`;
+    <p class="credit">Sources: ${res.url ? `<a href="${esc(res.url)}">Wiktionary “${esc(res.title)}”</a> (CC BY-SA 4.0)` : 'Wiktionary (no entry)'}${alt.length ? ' · <a href="https://www.datamuse.com/api/">Datamuse</a> (WordNet)' : ''}${res.wd ? ` · <a href="${esc(res.wd.url)}">Wikidata</a> (CC0)` : ''}${res.nameInfo && res.nameInfo.url ? ` · <a href="${esc(res.nameInfo.url)}">Wikipedia</a> (CC BY-SA 4.0)` : ''}${res.nameInfo && (res.nameInfo.yonge || (res.nameInfo.rootInfo && res.nameInfo.rootInfo.yonge)) ? ` · ${esc(BOOKS.yonge.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.bardsley ? ` · ${esc(BOOKS.bardsley.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.stored ? ' · Names: Wiktionary via <a href="https://kaikki.org/">Kaikki.org</a> (CC BY-SA 4.0), <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible</a> (Tyndale House, CC BY 4.0)' : ''}${res.nameInfo && res.nameInfo.bible ? ` · Hitchcock’s Bible Names (public domain, via <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0)` : ''}. Respellings marked <span class="tag auto">auto</span> are machine-generated from the transliteration.</p>`;
   r.querySelectorAll('[data-name-search]').forEach(b => b.onclick = () => { window.scrollTo(0,0); doSearch(b.dataset.nameSearch); });
   r.querySelectorAll('[data-popnames]').forEach(b => b.onclick = () => popularNamesSheet(res));
   r.querySelector('[data-save="meaning"]').onclick = () => saveSheet(meaningItem, () => renderResults(res));
@@ -1387,11 +1438,27 @@ function popularNamesSheet(res){
       <div class="btns" style="margin:6px 0">${SITES.map(st => `<a class="btn" data-external href="${esc(st.url(n))}" target="_blank" rel="noopener" style="text-decoration:none">${esc(st.name)} ↗</a>`).join('')}</div>`).join('')}
     <div class="btns"><button class="btn primary" data-x>Close</button></div>`, sh => { sh.querySelector('[data-x]').onclick = closeSheet; });
 }
+// Name facts in the same order as the export table: Transliteration, Origin, Meaning, Locale, Original spelling
+function nameFactsHTML(ni){
+  const st = ni && ni.stored;
+  if (!st) return '';
+  const spLang = st.sp && /[֐-׿]/.test(st.sp) ? 'he' : st.sp && /[؀-ۿ]/.test(st.sp) ? 'ar' : st.sp && /[Ͱ-Ͽἀ-῿]/.test(st.sp) ? 'grc' : '';
+  const rows = [
+    ['Transliteration', st.tr ? esc(st.tr) : ''],
+    ['Origin', st.o ? esc(st.o) : ''],
+    ['Meaning', storedMeaningHTML(st) || (st.via ? `${esc(st.rel || 'form')} of <button type="button" class="linkbtn" data-name-search="${esc(st.via)}">${esc(st.via)}</button>` : '<span class="muted">not recorded</span>')],
+    ['Locale', st.loc ? esc(st.loc) : ''],
+    ['Original spelling', st.sp ? `<span${spLang ? langAttr(spLang) : ''}>${esc(st.sp)}</span>` : ''],
+  ].filter(r => r[1]);
+  const src = (st.src || []).map(s => ({c:'checked', b:'STEPBible', w:'Wiktionary'})[s]).filter(Boolean);
+  return `<dl class="namefacts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+    ${src.length ? `<p class="small muted" style="margin:0 0 8px">${src.map(s => `<span class="tag${s === 'checked' ? ' xl' : ''}">${s}</span>`).join(' ')}</p>` : ''}`;
+}
 function nameCardHTML(res){
   const n = res.name, ni = res.nameInfo;
   const title = (ni && ni.name) || (n && n.title) || res.title;
   const selfName = !n && res.meanings[0] && /Proper noun/i.test(res.meanings[0].pos);
-  const anyMeaning = ni && (ni.meaning.length || ni.rootInfo || ni.wiktEty || ni.bible || ni.yonge || ni.bardsley);
+  const anyMeaning = ni && (storedHasMeaning(ni.stored) || (ni.stored && ni.stored.via) || ni.meaning.length || ni.rootInfo || ni.wiktEty || ni.bible || ni.yonge || ni.bardsley);
   const sm = nameSummary(ni);
   // root chain: Tania → Tatiana → Tatius
   const chain = []; let r = ni; while (r && r.root){ chain.push(r.root); r = r.rootInfo; }
@@ -1404,12 +1471,17 @@ function nameCardHTML(res){
   const booksHTML = (yonges.length ? `<div class="biblebox"><div class="small muted">Old name book <span class="tag plain">${esc(BOOKS.yonge.short)}</span></div>${yonges.map(([nm, y]) => {
       const o = yongeOrigin(y.e); return `<div><b>${esc(nm)}</b> — ${esc(y.e.m)}${o ? ` <span class="small muted">(${esc(o.lang)}${y.e.used ? ', used in ' + esc(y.e.used) : ''})</span>` : ''} <a class="srclink" href="${esc(archiveSearchUrl(y.id, nm))}">p. ${y.e.p} ↗</a></div>`; }).join('')}</div>` : '')
     + (bards.length ? `<div class="biblebox"><div class="small muted">Surname dictionary <span class="tag plain">${esc(BOOKS.bardsley.short)}</span></div>${bards.map(([nm, b]) => `<div><b>${esc(nm)}</b> — ${esc(b.e)} <a class="srclink" href="${esc(archiveSearchUrl(b.id, nm))}">source ↗</a></div>`).join('')}</div>` : '');
-  const bibleHTML = bibles.length ? `<div class="biblebox"><div class="small muted">Bible name meaning <span class="tag plain">Hitchcock, 1869</span></div>${bibles.map(([nm, mm]) => `<div><b>${esc(nm)}</b> — ${esc(mm)}</div>`).join('')}</div>` : '';
-  return `<details class="pill"><summary><span class="sumwrap"><span>Name meaning — ${esc(title)}</span>${sm.text ? `<span class="sumline">${esc(sm.text)}${sm.code ? `<span class="ocode" title="${esc(ni.origin ? ni.origin.lang : '')}">${esc(sm.code)}</span>` : ''}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
+  const bibleHTML = bibles.length ? `<div class="biblebox"><div class="small muted">Old reading <span class="tag plain">Hitchcock, 1869</span></div>${bibles.map(([nm, mm]) => `<div><b>${esc(nm)}</b> — ${esc(mm)}</div>`).join('')}</div>` : '';
+  // the old books only show when no modern source has a meaning (for this name or the name it comes from)
+  let modern = false; let mq = ni; while (mq){ if (storedHasMeaning(mq.stored) || mq.wiktGloss || mq.gloss) modern = true; mq = mq.rootInfo; }
+  const st = ni && ni.stored;
+  const sumHTML = sm.stored ? storedMeaningHTML(st) : esc(sm.text);
+  return `<details class="pill"><summary><span class="sumwrap"><span>Name meaning — ${esc(title)}</span>${sm.text ? `<span class="sumline">${sumHTML}${sm.code ? `<span class="ocode" title="${esc(ni.origin ? ni.origin.lang : '')}">${esc(sm.code)}</span>` : ''}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
+    ${nameFactsHTML(ni)}
     ${chainHTML}
     ${ni ? nameBlockHTML(ni, 0) : ''}
-    ${booksHTML}
-    ${bibleHTML}
+    ${modern ? '' : booksHTML}
+    ${modern ? '' : bibleHTML}
     ${relHTML}
     <button type="button" class="btn" data-popnames style="width:100%;margin:6px 0 4px">Popular meanings on name websites…</button>
     ${n ? `${n.meanings.map(m => `<ol class="defs">${m.defs.map(d=>`<li>${esc(d)}</li>`).join('')}</ol>`).join('')}
@@ -1647,7 +1719,7 @@ async function typedLookup(w, lang){
   }catch(e){}
   if (isNonLatin(w) && !tr){ try{ const xs = await xlitBatch([{code: lang, word: w}]); if (xs[0]){ tr = xs[0]; trSrc = 'xlit'; } }catch(e){} }
   return {word: w, lang, title: res.title, pos, meaning: meaning.length > 260 ? meaning.slice(0,257) + '…' : meaning, tr, trSrc, respell: respell(tr, lang), ipa,
-    source: res.noWiktionary ? (alt.length ? 'datamuse' : 'wikidata') : 'wiktionary', url: res.url || (res.wd && res.wd.url) || ''};
+    nm: nameRecord(res.nameInfo), source: res.noWiktionary ? (alt.length ? 'datamuse' : 'wikidata') : 'wiktionary', url: res.url || (res.wd && res.wd.url) || ''};
 }
 function typedPreviewHTML(f){
   const say = [f.tr && esc(f.tr) + (f.trSrc === 'xlit' ? ' <span class="tag xl">Wiktionary rules</span>' : ''), f.respell && `<b>${esc(f.respell)}</b> <span class="tag auto">auto</span>`].filter(Boolean).join(' · ');
@@ -1699,7 +1771,7 @@ function wireCompare(l){
       const info = found && found.word === w && found.lang === lang ? found : null;
       let it = l.items.find(i => i.word === w && i.lang === lang);
       if (!it){ it = {id:uid(), word:w, lang, langName:langName(lang), tr:'', respell:'', ipa:'', meaning:'', source:'typed', saved:new Date().toISOString()}; l.items.push(it); }
-      if (info){ Object.assign(it, {tr: info.tr, trSrc: info.trSrc, respell: info.respell, ipa: info.ipa, meaning: info.meaning, source: info.source, url: info.url, trTried: true, xlitTried: true}); delete it.autoTr; }
+      if (info){ Object.assign(it, {tr: info.tr, trSrc: info.trSrc, respell: info.respell, ipa: info.ipa, meaning: info.meaning, source: info.source, url: info.url, trTried: true, xlitTried: true}); if (info.nm) it.nm = info.nm; delete it.autoTr; }
       fill(it.id);
     };
     go.onclick = lock;
@@ -1747,10 +1819,18 @@ $('#importFile').addEventListener('change', async e => {
     };
   });
 });
+function normNm(n){
+  if (!n || typeof n !== 'object') return undefined;
+  const r = {};
+  if (Array.isArray(n.m)) r.m = n.m.slice(0, 3).map(String);
+  if (Array.isArray(n.k)) r.k = n.k.slice(0, 4).map(String);
+  ['tr','o','loc','sp'].forEach(f => { if (n[f]) r[f] = String(n[f]); });
+  return Object.keys(r).length ? r : undefined;
+}
 function normList(x){
   if (!x || typeof x !== 'object' || !Array.isArray(x.items)) return null;
   const l = {id: String(x.id || uid()), name: String(x.name || 'Imported list'), type: x.type === 'compare' ? 'compare' : 'simple', created: x.created || new Date().toISOString(),
-    items: x.items.filter(i => i && i.word).map(i => ({id:String(i.id||uid()), word:String(i.word), lang:String(i.lang||'en'), langName:String(i.langName||langName(i.lang)), tr:String(i.tr||''), respell:String(i.respell||''), ipa:String(i.ipa||''), meaning:String(i.meaning||''), en:i.en?String(i.en):undefined, autoTr:i.autoTr?String(i.autoTr):undefined, trTried:!!i.trTried, xlitTried:!!i.xlitTried, trSrc:['entry','xlit'].includes(i.trSrc)?i.trSrc:'', source:i.source==='typed'?'typed':'wiktionary', url: /^https:\/\//.test(i.url||'') ? i.url : '', saved:i.saved||new Date().toISOString()})),
+    items: x.items.filter(i => i && i.word).map(i => ({id:String(i.id||uid()), word:String(i.word), lang:String(i.lang||'en'), langName:String(i.langName||langName(i.lang)), tr:String(i.tr||''), respell:String(i.respell||''), ipa:String(i.ipa||''), meaning:String(i.meaning||''), en:i.en?String(i.en):undefined, autoTr:i.autoTr?String(i.autoTr):undefined, trTried:!!i.trTried, xlitTried:!!i.xlitTried, trSrc:['entry','xlit'].includes(i.trSrc)?i.trSrc:'', source:['typed','datamuse','wikidata'].includes(i.source)?i.source:'wiktionary', nm: normNm(i.nm), url: /^https:\/\//.test(i.url||'') ? i.url : '', saved:i.saved||new Date().toISOString()})),
     combos: Array.isArray(x.combos) ? x.combos.filter(c => c && Array.isArray(c.slots)).map(c => ({id:String(c.id||uid()), name:String(c.name||'Combination'), n:[2,3,4].includes(c.n)?c.n:2, slots:c.slots.slice(0,4).map(s=>s?String(s):null), saved:c.saved||new Date().toISOString()})) : []};
   if (l.type === 'compare') l.boxes = x.boxes && Array.isArray(x.boxes.slots) ? {n:[2,3,4].includes(x.boxes.n)?x.boxes.n:2, slots:x.boxes.slots.slice(0,4), active:null, view:x.boxes.view==='details'?'details':'simple'} : {n:2, slots:[null,null,null,null], active:0};
   return l;
@@ -1776,7 +1856,7 @@ function renderSettings(){
       <div class="info small" id="storeStatus">Checking storage…</div>
       <p class="small muted">Lists are saved on this device every time you change them (two copies), and stay after closing the app or restarting the phone. They are not online: export now and then as a backup, or to move lists between phone and PC. On iPhone, Safari and the home-screen app keep separate lists — use one of them.</p>
       <h3>About the data</h3>
-      <p class="small">Meanings, word history and translations come from <a href="https://en.wiktionary.org/">English Wiktionary</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Transliterations come from Wiktionary’s translation tables or the word’s own entry; when neither has one, Wiktionary’s transliteration rules are used (marked <span class="tag xl">Wiktionary rules</span>). The bold easy-read respelling (e.g. <b>sha-LOHM</b>) is machine-generated from that transliteration and marked <span class="tag auto">auto</span>. Where the source has no transliteration or pronunciation, the app says so instead of guessing. Second sources: <a href="https://www.wikidata.org/">Wikidata</a> (CC0) gives names, people, places and concepts in many languages and fills in when Wiktionary has no translation (marked <span class="tag wd">Wikidata</span>); <a href="https://www.datamuse.com/api/">Datamuse</a> adds extra English definitions from WordNet (marked <span class="tag dm">Datamuse</span>); name meanings come from the name’s English <a href="https://en.wikipedia.org/">Wikipedia</a> article (CC BY-SA 4.0, marked <span class="tag wp">Wikipedia</span>) and Wiktionary, plus two out-of-copyright name books read from the Internet Archive and kept on your device after first use — Yonge’s <i>History of Christian Names</i> (1884) and Bardsley’s <i>Dictionary of English and Welsh Surnames</i> (1901; these are scanned, so the odd scanning error is possible) — and Hitchcock’s Bible Names Dictionary (1869, public domain; data from <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0) for Bible names. Origin codes: HEB Hebrew, GRK Greek, LAT Latin, RUS Russian, GER German, FRE French, ENG English, IRI Irish and so on.</p>
+      <p class="small">Meanings, word history and translations come from <a href="https://en.wiktionary.org/">English Wiktionary</a>, licensed <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Transliterations come from Wiktionary’s translation tables or the word’s own entry; when neither has one, Wiktionary’s transliteration rules are used (marked <span class="tag xl">Wiktionary rules</span>). The bold easy-read respelling (e.g. <b>sha-LOHM</b>) is machine-generated from that transliteration and marked <span class="tag auto">auto</span>. Where the source has no transliteration or pronunciation, the app says so instead of guessing. Second sources: <a href="https://www.wikidata.org/">Wikidata</a> (CC0) gives names, people, places and concepts in many languages and fills in when Wiktionary has no translation (marked <span class="tag wd">Wikidata</span>); <a href="https://www.datamuse.com/api/">Datamuse</a> adds extra English definitions from WordNet (marked <span class="tag dm">Datamuse</span>); name meanings come from the name’s English <a href="https://en.wikipedia.org/">Wikipedia</a> article (CC BY-SA 4.0, marked <span class="tag wp">Wikipedia</span>) and Wiktionary, plus two out-of-copyright name books read from the Internet Archive and kept on your device after first use — Yonge’s <i>History of Christian Names</i> (1884) and Bardsley’s <i>Dictionary of English and Welsh Surnames</i> (1901; these are scanned, so the odd scanning error is possible) — and Hitchcock’s Bible Names Dictionary (1869, public domain; data from <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0) for Bible names. About 60,000 names are also stored in the app with short meanings (most likely first, in bold), origin, original spelling, transliteration and locale: common names are checked by hand, Bible names come from the <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible</a> lexicons (Tyndale House, CC BY 4.0) and the rest from Wiktionary via <a href="https://kaikki.org/">Kaikki.org</a> (CC BY-SA 4.0). The old books (Yonge, Bardsley, Hitchcock) are only shown, marked “old reading”, when no modern source has a meaning. Origin codes: HEB Hebrew, GRK Greek, LAT Latin, RUS Russian, GER German, FRE French, ENG English, IRI Irish and so on.</p>
       <p class="small muted">Biblical Hebrew isn’t listed separately on Wiktionary, so that card shows the Hebrew word with its Biblical Hebrew (Tiberian) pronunciation when the entry has one. Koine Greek is listed under Ancient Greek.</p>
       <p class="credit">Bridging Terms v${APP_VERSION}</p>
     </div>`;

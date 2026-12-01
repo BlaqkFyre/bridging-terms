@@ -12,7 +12,9 @@ Second sources: [Wikidata](https://www.wikidata.org/) (CC0) for names and labels
 
 Bible-name meanings: Hitchcock's Bible Names Dictionary (1869, public domain), via [BibleData](https://github.com/BradyStephenson/bible-data) by Brady Stephenson (CC BY 4.0), stored in `data/bible-names.json`.
 
-Old name books (public domain, read from the Internet Archive and cached on the device): C. M. Yonge, *History of Christian Names* (1884) and C. W. Bardsley, *A Dictionary of English and Welsh Surnames* (1901).
+Stored names (`data/names/`, ~60,000 names, one file per first letter): short meanings (most likely first), origin, original spelling, transliteration and locale. Built by `tools/build_names.py` from Wiktionary via [Kaikki.org](https://kaikki.org/) (CC BY-SA 4.0) and the [STEPBible](https://github.com/STEPBible/STEPBible-Data) lexicons (Tyndale House, CC BY 4.0); hand-checked meanings for common names are in `tools/names_checked.tsv` and always win.
+
+Old name books (shown only when no modern source has a meaning; public domain, read from the Internet Archive and cached on the device): C. M. Yonge, *History of Christian Names* (1884) and C. W. Bardsley, *A Dictionary of English and Welsh Surnames* (1901).
 
 Live app: https://blaqkfyre.github.io/bridging-terms/
 
@@ -20,5 +22,7 @@ Live app: https://blaqkfyre.github.io/bridging-terms/
 - `index.html` — the whole app (inline CSS + JS)
 - `manifest.webmanifest`, `icons/` — home-screen install
 - `sw.js` — service worker (online-only for now)
-- `data/bible-names.json` — Bible-name meanings (2,619 names)
+- `data/bible-names.json` — Hitchcock's Bible-name meanings (2,619 names; fallback only)
+- `data/names/` — stored names (see above); rebuild with `python -I tools/build_names.py <kaikki names .jsonl> <TBESH.txt> <TBESG.txt>`
+- `tools/names_checked.tsv` — hand-checked short meanings (edit this to correct a name, then rebuild)
 - `TODO.md` — progress and next steps

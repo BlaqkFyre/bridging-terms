@@ -1,0 +1,220 @@
+# Hand-checked short meanings — these always win over the automatic ones.
+# Columns (tab-separated): name, kinds (m f u s), transliteration, origin, meanings (most likely first; separated by ;), locale, original spelling
+# Rules: each meaning a word or one short phrase; up to 3; most likely/certain first; place-of-origin goes in locale, meaning then starts "place name".
+# Checked against Wiktionary (CC BY-SA), STEPBible lexicons (CC BY) and Behind the Name; where sources disagree the weaker reading is marked (popular) / (uncertain).
+Aaron	m	Aharon	Hebrew	unknown, perhaps Egyptian; high mountain (popular)		אַהֲרֹן
+Abigail	f	Avigayil	Hebrew	my father is joy		אֲבִיגַיִל
+Abraham	m	Avraham	Hebrew	father of many		אַבְרָהָם
+Adam	m	Adam	Hebrew	man; earth		אָדָם
+Aiden	m		Irish	little fire		Aodhán
+Aisha	f	A'ishah	Arabic	alive; living		عائشة
+Alexander	m	Alexandros	Greek	defender of people		Ἀλέξανδρος
+Alfred	m		Old English	elf counsel; wise counsel		Ælfræd
+Ali	m	Ali	Arabic	high; exalted		علي
+Alice	f		Germanic	noble kind		Adalheidis
+Amelia	f		Germanic	work		amal
+Amir	m	Amir	Arabic	prince; commander		أمير
+Amy	f		French	beloved		Amée
+Andrew	m	Andreas	Greek	manly; brave		Ἀνδρέας
+Anna	f	Channah	Hebrew	grace; favour		חַנָּה
+Anne	f	Channah	Hebrew	grace; favour		חַנָּה
+Anthony	m		Latin	unknown (Roman family name); priceless (popular)		Antonius
+Archibald	m		Germanic	truly bold		Ercanbald
+Archie	m		Germanic	truly bold (from Archibald)		Ercanbald
+Aria	f		Italian	air; melody		aria
+Arjun	m	Arjuna	Sanskrit	bright; shining white		अर्जुन
+Arthur	m		Welsh	unknown; bear (uncertain)		Arthur
+Ashley	u,s		Old English	ash-tree clearing	Ashley (several places in England)	æsc + lēah
+Asher	m	Asher	Hebrew	happy; blessed		אָשֵׁר
+Aurora	f		Latin	dawn		aurora
+Ava	f		Germanic	unknown; bird (popular)		Aveza
+Benjamin	m	Binyamin	Hebrew	son of the right hand; son of the south		בִּנְיָמִין
+Bethany	f	Beit Anya	Hebrew	place name; house of figs (uncertain)	Bethany (near Jerusalem)	בֵּית עַנְיָה
+Bradley	m,s		Old English	broad clearing	Bradley (several places in England)	brād + lēah
+Brian	m		Irish	high; noble (uncertain)		Brian
+Brooklyn	f		Dutch	place name; broken land	Brooklyn (New York)	Breukelen
+Brown	s		English	brown-haired		brūn
+Caleb	m	Kalev	Hebrew	dog; whole-hearted (popular)		כָּלֵב
+Catherine	f	Aikaterine	Greek	unknown; pure (popular)		Αἰκατερίνη
+Charles	m		Germanic	free man		karl
+Charlotte	f		French	free woman (from Charles)		Charlotte
+Chloe	f	Chloe	Greek	green shoot		Χλόη
+Christopher	m	Christophoros	Greek	bearing Christ		Χριστόφορος
+Clara	f		Latin	clear; bright		clara
+Claire	f		French	clear; bright		clair
+Clarke	s		English	clerk; scribe		clerc
+Cohen	s	Kohen	Hebrew	priest		כֹּהֵן
+Connor	m		Irish	lover of hounds		Conchobar
+Constance	f		Latin	steadfast; constant		Constantia
+Daisy	f		Old English	day's eye (the flower)		dæġes ēage
+Daniel	m	Daniyyel	Hebrew	God is my judge		דָּנִיֵּאל
+David	m	David	Hebrew	beloved		דָּוִד
+Davies	s		Welsh	son of David		Dafydd
+Deborah	f	Devorah	Hebrew	bee		דְּבוֹרָה
+Dylan	m		Welsh	great tide; sea		Dylan
+Edward	m		Old English	rich guardian		Ēadweard
+Eleanor	f		French	unknown; the other Aenor (uncertain)		Aliénor
+Elias	m	Elias	Greek	my God is Yahweh (from Elijah)		Ἠλίας
+Elijah	m	Eliyyahu	Hebrew	my God is Yahweh		אֵלִיָּהוּ
+Elizabeth	f	Elisheva	Hebrew	God is my oath		אֱלִישֶׁבַע
+Ella	f		Germanic	other; all (popular)		alia
+Elliot	m		English	my God is Yahweh (from Elias)		Elyot
+Emily	f		Latin	rival; eager		Aemilia
+Emma	f		Germanic	whole; universal		ermen
+Esther	f	Ester	Persian	star; Ishtar (goddess)		אֶסְתֵּר
+Ethan	m	Eitan	Hebrew	enduring; firm; strong		אֵיתָן
+Evans	s		Welsh	son of Evan (John)		Ifan
+Eve	f	Chavvah	Hebrew	living; life		חַוָּה
+Evelyn	f		Germanic	unknown; hazelnut (popular)		Aveline
+Ezra	m	Ezra	Hebrew	help		עֶזְרָא
+Fatima	f	Fatimah	Arabic	one who abstains; weaned		فاطمة
+Felix	m		Latin	lucky; happy		felix
+Finn	m		Irish	fair; white		Fionn
+Florence	f		Latin	flourishing; blooming		Florentia
+Frederick	m		Germanic	peaceful ruler		Frithurik
+Freya	f		Old Norse	lady		Freyja
+Gabriel	m	Gavri'el	Hebrew	God is my strength		גַּבְרִיאֵל
+George	m	Georgios	Greek	farmer		Γεώργιος
+Grace	f		Latin	grace; goodwill		gratia
+Green	s		English	lived by the village green		grēne
+Hall	s		English	worked at the hall		heall
+Hannah	f	Channah	Hebrew	grace; favour		חַנָּה
+Harper	f,s		English	harp player		hearpere
+Harry	m		Germanic	ruler of the home (from Henry)		Heimirich
+Hayley	f		Old English	hay clearing	Hailey (Oxfordshire, England)	hēg + lēah
+Hazel	f		English	hazel tree		hæsel
+Helen	f	Helene	Greek	torch; bright (uncertain)		Ἑλένη
+Henry	m		Germanic	ruler of the home		Heimirich
+Hiroshi	m	Hiroshi	Japanese	generous; prosperous (depends on the kanji)		寛 / 博
+Hudson	m,s		English	son of Hudd		Hudd
+Hugh	m		Germanic	mind; heart		Hugo
+Hughes	s		Welsh	son of Hugh		Hugh
+Hugo	m		Germanic	mind; heart		Hugo
+Ibrahim	m	Ibrahim	Arabic	father of many (from Abraham)		إبراهيم
+Isaac	m	Yitzchak	Hebrew	he will laugh		יִצְחָק
+Isabella	f	Elisheva	Hebrew	God is my oath (from Elizabeth)		אֱלִישֶׁבַע
+Isaiah	m	Yesha'yahu	Hebrew	Yahweh is salvation		יְשַׁעְיָהוּ
+Isla	f		Scottish Gaelic	place name; island (popular)	Islay (Scotland)	Ìle
+Jack	m		English	God is gracious (from John)		Jankin
+Jackson	m,s		English	son of Jack		Jackson
+Jacob	m	Ya'akov	Hebrew	held by the heel; supplanter; may God protect		יַעֲקֹב
+James	m	Ya'akov	Hebrew	held by the heel; supplanter (from Jacob)		יַעֲקֹב
+Jasper	m		Persian	treasurer (uncertain)		Gaspar
+Jennifer	f		Welsh	white phantom; fair and smooth (popular)		Gwenhwyfar
+Jessica	f	Yiskah	Hebrew	to behold (uncertain)		יִסְכָּה
+John	m	Yochanan	Hebrew	God is gracious		יוֹחָנָן
+Johnson	s		English	son of John		Johnson
+Jones	s		Welsh	son of John		Jones
+Jordan	u	Yarden	Hebrew	place name; flowing down	Jordan River	יַרְדֵּן
+Joseph	m	Yosef	Hebrew	he will add		יוֹסֵף
+Joshua	m	Yehoshua	Hebrew	Yahweh is salvation		יְהוֹשֻׁעַ
+Jude	m	Yehudah	Hebrew	praised		יְהוּדָה
+Julia	f		Latin	of the Julius family; youthful (popular)		Iulia
+Julian	m		Latin	of the Julius family; youthful (popular)		Iulianus
+Kai	u		Hawaiian	sea		kai
+Katherine	f	Aikaterine	Greek	unknown; pure (popular)		Αἰκατερίνη
+Kevin	m		Irish	kind birth; handsome		Caoimhín
+Laura	f		Latin	laurel; bay tree		laurus
+Layla	f	Layla	Arabic	night		ليلى
+Leah	f	Le'ah	Hebrew	weary; wild cow		לֵאָה
+Leo	m		Latin	lion		leo
+Levi	m	Levi	Hebrew	joined; attached		לֵוִי
+Levy	s	Levi	Hebrew	joined (from Levi)		לֵוִי
+Liam	m		Irish	resolute protector (from William)		Uilliam
+Lily	f		English	lily (flower); pure (popular)		lilie
+Lincoln	m,s		English	place name; lake colony	Lincoln (England)	Lindum Colonia
+Logan	m,s		Scottish Gaelic	little hollow	Logan (Ayrshire, Scotland)	lagan
+Lorraine	f		French	place name	Lorraine (France)	Lorraine
+Lucas	m	Loukas	Greek	place name; light (popular)	Lucania (southern Italy)	Λουκᾶς
+Lucy	f		Latin	light		Lucia
+Luke	m	Loukas	Greek	place name; light (popular)	Lucania (southern Italy)	Λουκᾶς
+Luna	f		Latin	moon		luna
+Lydia	f	Lydia	Greek	place name	Lydia (western Turkey)	Λυδία
+Madison	f,s		English	son of Maud		Madison
+Magdalene	f	Magdalene	Greek	place name; tower	Magdala (Galilee)	Μαγδαληνή
+Margaret	f	Margarites	Greek	pearl		μαργαρίτης
+Mark	m		Latin	of Mars; warlike (popular)		Marcus
+Marley	u,s		Old English	boundary clearing; pleasant clearing	Marley (several places in England)	mære + lēah
+Martin	m,s		Latin	of Mars; warlike		Martinus
+Mary	f	Miryam	Hebrew	beloved (uncertain); bitter; rebellious		מִרְיָם
+Mason	m,s		French	stonemason		maçon
+Matilda	f		Germanic	mighty in battle		Mahthildis
+Matthew	m	Mattityahu	Hebrew	gift of Yahweh		מַתִּתְיָהוּ
+Max	m		Latin	greatest (from Maximilian)		maximus
+Mei	f	Mei	Chinese	beautiful; plum blossom (depends on the character)		美 / 梅
+Mia	f		Italian	mine; beloved (from Maria)		mia
+Michael	m	Mikha'el	Hebrew	who is like God?		מִיכָאֵל
+Miles	m		Germanic	unknown; soldier (popular)		Milo
+Miller	s		English	miller		mylnere
+Miriam	f	Miryam	Hebrew	beloved (uncertain); bitter; rebellious		מִרְיָם
+Moses	m	Moshe	Egyptian	son; drawn out (Hebrew)		מֹשֶׁה
+Muhammad	m	Muhammad	Arabic	praised; praiseworthy		محمد
+Murphy	s		Irish	sea warrior		Ó Murchadha
+Müller	s		German	miller		Müller
+Naomi	f	Na'omi	Hebrew	my delight; pleasantness		נָעֳמִי
+Natalie	f		Latin	Christmas; birthday		natale
+Natasha	f	Natasha	Russian	Christmas (from Natalia)		Наташа
+Nathan	m	Natan	Hebrew	he gave		נָתָן
+Nicholas	m	Nikolaos	Greek	victory of the people		Νικόλαος
+Noah	m	Noach	Hebrew	rest; comfort		נֹחַ
+Nora	f		Irish	honour (from Honora)		Honora
+O'Brien	s		Irish	descendant of Brian		Ó Briain
+Oliver	m		Latin	olive tree; ancestor's heir (Norse)		oliva
+Olivia	f		Latin	olive tree		oliva
+Omar	m	Umar	Arabic	long-lived; flourishing		عمر
+Oscar	m		Irish	deer friend; god spear (Old English)		os + cara
+Owen	m		Welsh	well-born; yew-born (uncertain)		Owain
+Paris	u		French	place name	Paris (France)	Paris
+Patrick	m		Latin	nobleman		Patricius
+Paul	m		Latin	small; humble		Paulus
+Penelope	f	Penelope	Greek	weaver; duck		Πηνελόπη
+Peter	m	Petros	Greek	rock; stone		Πέτρος
+Philip	m	Philippos	Greek	lover of horses		Φίλιππος
+Phoebe	f	Phoibe	Greek	bright; radiant		Φοίβη
+Poppy	f		English	poppy (flower)		popæg
+Priya	f	Priya	Sanskrit	beloved; dear		प्रिया
+Rachel	f	Rachel	Hebrew	ewe		רָחֵל
+Rebecca	f	Rivkah	Hebrew	to bind; captivating		רִבְקָה
+Richard	m		Germanic	brave ruler		Ricohard
+Riley	u,s		Old English	rye clearing; valiant (Irish)		ryge + lēah
+Robert	m		Germanic	bright fame		Hrodebert
+Roberts	s		Welsh	son of Robert		Robert
+Rory	m		Irish	red king		Ruaidhrí
+Rose	f		Latin	rose (flower); fame (Germanic)		rosa
+Ruth	f	Rut	Hebrew	friend; friendship		רוּת
+Ryan	m		Irish	little king (uncertain)		Ó Riain
+Sakura	f	Sakura	Japanese	cherry blossom		桜
+Samuel	m	Shemu'el	Hebrew	God has heard; name of God		שְׁמוּאֵל
+Sarah	f	Sarah	Hebrew	princess; noblewoman		שָׂרָה
+Sasha	u	Sasha	Russian	defender of people (from Alexander)		Саша
+Scarlett	f,s		English	scarlet cloth		scarlet
+Schmidt	s		German	smith		Schmidt
+Sean	m		Irish	God is gracious (from John)		Seán
+Sebastian	m	Sebastianos	Greek	place name; venerable	Sebaste (Asia Minor)	Σεβαστιανός
+Shannon	f		Irish	place name; old wise one	River Shannon (Ireland)	Sionainn
+Sharon	f	Sharon	Hebrew	place name; plain	Plain of Sharon (Israel)	שָׁרוֹן
+Simon	m	Shim'on	Hebrew	he has heard		שִׁמְעוֹן
+Smith	s		Old English	metalworker; blacksmith		smiþ
+Sofia	f	Sophia	Greek	wisdom		Σοφία
+Sophia	f	Sophia	Greek	wisdom		Σοφία
+Stella	f		Latin	star		stella
+Stephen	m	Stephanos	Greek	crown; garland		Στέφανος
+Tania	f	Tanya	Russian	unknown (from Tatiana)		Таня
+Tanya	f	Tanya	Russian	unknown (from Tatiana)		Таня
+Tatiana	f		Latin	unknown (from the Roman name Tatius)		Tatiana
+Taylor	u,s		French	tailor		taillour
+Theodore	m	Theodoros	Greek	gift of God		Θεόδωρος
+Thomas	m	Te'oma	Aramaic	twin		תְּאוֹמָא
+Timothy	m	Timotheos	Greek	honouring God		Τιμόθεος
+Victoria	f		Latin	victory		victoria
+Violet	f		Latin	violet (flower)		viola
+Walker	s		English	cloth-fuller		walkere
+Wei	m	Wei	Chinese	great; mighty (depends on the character)		伟 / 威
+William	m		Germanic	resolute protector; will + helmet		Willahelm
+Williams	s		Welsh	son of William		William
+Wilson	s		English	son of Will		Wilson
+Wood	s		English	lived by a wood		wudu
+Wright	s		Old English	craftsman; maker		wyrhta
+Yuki	u	Yuki	Japanese	snow; happiness (depends on the kanji)		雪 / 幸
+Yusuf	m	Yusuf	Arabic	he will add (from Joseph)		يوسف
+Zoe	f	Zoe	Greek	life		Ζωή

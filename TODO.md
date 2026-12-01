@@ -70,6 +70,25 @@
 - [x] Every word/name looked up is saved on the device (no 120-word limit) and reopens instantly; new "All search history…" list with filter
 - [x] Collapsed language cards show the transliteration in bold (smaller version of the expanded style)
 
+## Done (v1.13.0, 1 Dec 2026)
+- [x] Stored names: ~60,000 names in `data/names/` (one small file per letter, loaded when needed), ~11,000 with a short meaning; built by `tools/build_names.py`
+- [x] Meanings are short (a word or one sentence each), up to 3, most likely first and in bold; a place a name comes from goes in **Locale**, and the meaning says "place name"
+- [x] Name card shows Transliteration · Origin · Meaning · Locale · Original spelling (the export table's column order), with source tags (checked / STEPBible / Wiktionary)
+- [x] Hand-checked meanings for 216 common names and surnames (`tools/names_checked.tsv`) win over everything else
+- [x] Bible names: STEPBible lexicons (Tyndale House, CC BY 4.0) replace Hitchcock (e.g. Ruth "friendship", not "drunk; satisfied"); Hitchcock, Yonge and Bardsley now only show, marked "old reading", when no modern source has a meaning
+- [x] Names with no meaning of their own borrow it from the name they come from (Jaxon → Jackson → "son of Jack"); job surnames (Fletcher "arrow-maker"), place surnames ("lived near a ford"), "son of" surnames
+- [x] Saved list words keep a name record (meanings, origin, spelling, transliteration, locale) for export/sharing; import keeps it; import no longer loses the Datamuse/Wikidata source label
+- [x] Look-ups saved before this version get the stored-name data when reopened
+
+## Next (names & lists)
+- [ ] Share a list as a link (list packed into the link, read-only preview + "Add to my lists"), and the phone share button
+- [ ] Export a list: 1 names · 2 combinations (if any) · 3 table (Name, Transliteration, Origin, Meaning, Locale, Original spelling) as Print/PDF, plus CSV
+- [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
+- [ ] German Wiktionary names (rich surname origins) translated to English at build time
+- [ ] Wikidata "same name in other languages" links (Luke ↔ Λουκᾶς ↔ Lukas ↔ Luca)
+- [ ] Japanese/Chinese names: JMnedict + KANJIDIC / CC-CEDICT character meanings
+- [ ] Baby-name browsing: filter stored names by origin, meaning word, gender, first letter
+
 ## Name & term meaning sources — reference (from Decision Wheel chat, Oct 2026)
 Status checked against what's already built and tested in this app.
 - [x] Quick view: one-line card summary (name → meaning · origin code), "more" when expanded — done in v1.10 (collapsed pills with summary line)
