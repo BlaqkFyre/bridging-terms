@@ -1402,6 +1402,10 @@ function pickCompareLangs(){
 }
 function renderResults(res){
   const r = $('#results'); if (!r) return;
+  // A name no source knows (e.g. a new or rare name typed with a capital): still show the Name meaning panel
+  if (res.notFound && /^\p{Lu}[\p{Ll}'’-]+$/u.test(res.word || '')){
+    res = Object.assign({}, res, {notFound: null, nameOnly: true, title: res.word, url: '', meanings: [], etymology: [], translations: {}, alt: [], noWiktionary: true});
+  }
   if (res.notFound){
     r.innerHTML = res.notFound === 'page'
       ? `<div class="note">No Wiktionary entry found for “${esc(res.word)}”. Check the spelling, or try another form of the word.</div>`
@@ -1431,14 +1435,14 @@ function renderResults(res){
         : (res.noWiktionary ? '<p class="muted small">No Wiktionary entry for this word.</p>' : '<p class="muted">No definitions found in the Wiktionary entry.</p>')}
       ${altBlock}${wdLine}
     </div></details>
-    ${res.name || res.nameInfo ? nameCardHTML(res) : ''}
+    ${looksLikeName(res) ? nameCardHTML(res) : ''}
     <details class="pill"><summary><span>Word history</span><span class="meta">${ICON.chev}</span></summary><div class="body">
       ${res.etymology.length ? res.etymology.map(e=>`<p style="margin:0 0 8px">${esc(e)}</p>`).join('') + '<p class="small muted" style="margin:0"><span class="tag">Wiktionary</span></p>'
         : '<p class="muted">No etymology recorded for this word on Wiktionary.</p>'}
     </div></details>
     ${res.pivot ? `<div class="info">Translations are matched through the English word <b>${esc(res.pivot)}</b> (the first English gloss), so they may be approximate.</div>` : ''}
-    ${!cmp.length ? '<p class="empty">Add compare languages above to see this word in other languages.</p>' : ''}
-    <div class="cards">${cmp.map(c => langCard(res, c)).join('')}</div>
+    ${res.nameOnly ? '' : !cmp.length ? '<p class="empty">Add compare languages above to see this word in other languages.</p>' : ''}
+    <div class="cards">${res.nameOnly ? '' : cmp.map(c => langCard(res, c)).join('')}</div>
     <p class="credit">Sources: ${res.url ? `<a href="${esc(res.url)}">Wiktionary “${esc(res.title)}”</a> (CC BY-SA 4.0)` : 'Wiktionary (no entry)'}${alt.length ? ' · <a href="https://www.datamuse.com/api/">Datamuse</a> (WordNet)' : ''}${res.wd ? ` · <a href="${esc(res.wd.url)}">Wikidata</a> (CC0)` : ''}${res.nameInfo && res.nameInfo.url ? ` · <a href="${esc(res.nameInfo.url)}">Wikipedia</a> (CC BY-SA 4.0)` : ''}${res.nameInfo && (res.nameInfo.yonge || (res.nameInfo.rootInfo && res.nameInfo.rootInfo.yonge)) ? ` · ${esc(BOOKS.yonge.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.bardsley ? ` · ${esc(BOOKS.bardsley.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.stored ? ' · Names: Wiktionary via <a href="https://kaikki.org/">Kaikki.org</a> (CC BY-SA 4.0), <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible</a> (Tyndale House, CC BY 4.0)' : ''}${res.nameInfo && res.nameInfo.bible ? ` · Hitchcock’s Bible Names (public domain, via <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0)` : ''}. Respellings marked <span class="tag auto">auto</span> are machine-generated from the transliteration.</p>`;
   r.querySelectorAll('[data-name-search]').forEach(b => b.onclick = () => { window.scrollTo(0,0); doSearch(b.dataset.nameSearch); });
   r.querySelectorAll('[data-popnames]').forEach(b => b.onclick = () => popularNamesSheet(res));
@@ -1453,7 +1457,7 @@ function renderResults(res){
     saveSheet(item, () => renderResults(res));
   });
   // Fill in missing transliteration / IPA from each language's own entry
-  cmp.forEach(c => enrichCard(res, c));
+  if (!res.nameOnly) cmp.forEach(c => enrichCard(res, c));
 }
 function meaningSummary(res){
   const m = res.meanings[0];
@@ -1564,8 +1568,13 @@ function nameFactsHTML(ni){
   return `<dl class="namefacts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
     ${src.length ? `<p class="small muted" style="margin:0 0 8px">${src.map(s => `<span class="tag${s === 'checked' ? ' xl' : ''}">${s}</span>`).join(' ')}</p>` : ''}`;
 }
+// A search should get a Name meaning panel when it's a name: name data was found, or the word was typed with a capital
+const looksLikeName = res => !!(res.name || res.nameInfo || (res.meanings || []).some(m => /Proper noun/i.test(m.pos))
+  || /^\p{Lu}[\p{Ll}'’-]+$/u.test(res.word || ''));
 function nameCardHTML(res){
-  const n = res.name, ni = res.nameInfo;
+  const n = res.name;
+  // no name data at all: an empty record, so the panel still offers notes, saving and the name websites
+  const ni = res.nameInfo || {name: cap((n && n.title) || res.title || res.word), kind: '', meaning: [], intro: '', related: [], stored: null, empty: true};
   const title = (ni && ni.name) || (n && n.title) || res.title;
   const selfName = !n && res.meanings[0] && /Proper noun/i.test(res.meanings[0].pos);
   const anyMeaning = ni && (storedHasMeaning(ni.stored) || (ni.stored && ni.stored.via) || ni.meaning.length || ni.rootInfo || ni.wiktEty || ni.bible || ni.yonge || ni.bardsley);
@@ -1594,12 +1603,12 @@ function nameCardHTML(res){
     ${modern ? '' : booksHTML}
     ${modern ? '' : bibleHTML}
     ${relHTML}
-    <button type="button" class="btn" data-popnames style="width:100%;margin:6px 0 4px">Popular meanings on name websites…</button>
     ${n ? `${n.meanings.map(m => `<ol class="defs">${m.defs.map(d=>`<li>${esc(d)}</li>`).join('')}</ol>`).join('')}
       ${n.etymology.length && !(ni && ni.wiktEty) ? `<div class="pos small">Name origin</div>${n.etymology.map(e=>`<p style="margin:0 0 8px">${esc(e)}</p>`).join('')}` : ''}
       ${ni && ni.wiktUrl ? '' : `<p class="small muted" style="margin:0"><a href="${esc(n.url)}" class="srclink"><span class="tag">Wiktionary</span> Name entry</a></p>`}` : ''}
     ${selfName && res.etymology.length && !(ni && ni.wiktEty) ? `<div class="pos small">Name origin</div>${res.etymology.map(e=>`<p style="margin:0 0 8px">${esc(e)}</p>`).join('')}` : ''}
-    ${!anyMeaning && !(n && n.etymology.length) && !res.etymology.length ? '<p class="small muted" style="margin:0">No meaning recorded for this name in Wikipedia, Wiktionary or the Bible-names dictionary.</p>' : ''}
+    ${!anyMeaning && !(n && n.etymology.length) && !res.etymology.length && !notesFor(title).length ? '<p class="small muted" style="margin:0">No meaning recorded for this name in the stored names, Wikipedia or Wiktionary yet. Try the name websites below and add what you find with ✎ Your note.</p>' : ''}
+    <button type="button" class="btn" data-popnames style="width:100%;margin:10px 0 2px">Popular meanings on name websites…</button>
   </div></details>`;
 }
 function cardTerms(res, c){

@@ -91,6 +91,7 @@
 - [x] Live shared lists built (Firebase Cloud Firestore, anonymous sign-in, security rules in `firestore.rules`); switched off until the Firebase web-app settings are added to `FIREBASE_CONFIG`
 - [x] Name websites (Behind the Name, The Bump, Nameberry) and "Open on …" links open in one reusable pop-up window on computers (phones: a new page)
 - [x] Your notes: "✎ Your note" on the name card and "Add what you found" on the name-websites list; notes show with the other meanings marked ✎ — in the card, in lists, in the printed table and spreadsheet, and in shared lists
+- [x] Name meaning panel shows for every name (any word typed with a capital, or with name data), even names no source knows; "Popular meanings on name websites…" is always the last thing in the panel; ✎ Your note and ☆ Save name at the top
 - Checked: the name sites can't be read by the app (they don't allow other sites to read or embed them, and their terms don't allow copying), hence the notes
 
 ## Next (names & lists)
