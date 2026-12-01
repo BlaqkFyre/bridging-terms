@@ -134,6 +134,8 @@ details.pill[open]{border:1.5px solid var(--teal)}
 .chainline{font-size:.95rem;margin:6px 0}
 .chainline button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:3px 10px;cursor:pointer;color:var(--teal);font-weight:600}
 .biblebox{margin:8px 0;padding:8px 10px;border-radius:12px;border:1px dashed var(--line)}
+.unote{display:inline-block;margin-right:3px;color:var(--teal);font-weight:700}
+.tag.shared{background:var(--teal);color:#fff;border-color:var(--teal)}
 .printdoc h1{font-size:1.5rem;margin:8px 0 2px}
 .printdoc h2{font-size:1.1rem;margin:18px 0 6px;color:var(--teal)}
 .pnames{font-size:1.15rem;font-weight:600;line-height:1.6;margin:0}
@@ -311,7 +313,7 @@ h2.page{font-size:1.45rem;margin:12px 0 2px}
 
 <script>
 'use strict';
-const APP_VERSION = '1.14.0';
+const APP_VERSION = '1.15.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -394,6 +396,7 @@ function saveLists(){
   store.set('lists', lists); store.set('listsSavedAt', at);
   backup.put('lists', {lists: JSON.parse(JSON.stringify(lists)), savedAt: at});
   requestPersist();
+  try{ scheduleSharedPush(); }catch(e){}   // live shared lists (defined further down)
 }
 
 /* ---------- Helpers ---------- */
@@ -797,6 +800,33 @@ const storedHasMeaning = st => !!(st && st.m && st.m.length);
 // "<b>place name</b> · light (popular)" — most likely meaning first and bold
 const storedMeaningHTML = st => storedHasMeaning(st) ? st.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : '';
 const originCode = o => !o ? '' : (ORIGIN_CODES[o] || o.replace(/^(Old|Middle|Ancient|Scottish) /, '').slice(0, 3).toUpperCase());
+// Your notes: meanings you found yourself (e.g. on a name website), kept per name on this device and on saved
+// list words (so they go into exports and shared lists). Shown with the other meanings, marked ✎.
+let nameNotes = store.get('notes', {});
+const cleanNotes = a => Array.isArray(a) ? a.filter(n => n && n.t).slice(0, 6).map(n => ({t: String(n.t).slice(0, 120), s: n.s ? String(n.s).slice(0, 40) : ''})) : [];
+function notesFor(name){
+  const k = nameKey(name);
+  if (nameNotes[k]) return nameNotes[k];
+  for (const l of lists) for (const it of l.items) if (it.lang === 'en' && nameKey(it.word) === k && it.nm && it.nm.u && it.nm.u.length) return it.nm.u;
+  return [];
+}
+function setNotes(name, notes){
+  const k = nameKey(name), u = cleanNotes(notes);
+  if (u.length) nameNotes[k] = u; else delete nameNotes[k];
+  store.set('notes', nameNotes);
+  let changed = false;
+  for (const l of lists) for (const it of l.items){
+    if (it.lang !== 'en' || nameKey(it.word) !== k) continue;
+    it.nm = it.nm || {};
+    if (u.length) it.nm.u = u; else delete it.nm.u;
+    changed = true;
+  }
+  if (changed) saveLists();
+}
+const NOTE_ICON = '<span class="unote" title="Your note" aria-label="Your note">✎</span>';
+const noteHTML = n => `${NOTE_ICON}${esc(n.t)}${n.s ? ` <span class="small muted">(${esc(n.s)})</span>` : ''}`;
+const noteText = n => `✎ ${n.t}${n.s ? ` (${n.s})` : ''}`;
+const withNotesHTML = (html, notes) => [html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · ');
 // The compact name record kept on saved list words (used by export and sharing)
 function nameRecord(ni){
   if (!ni) return undefined;
@@ -807,6 +837,7 @@ function nameRecord(ni){
   const o = (st && st.o) || (ni.origin && ni.origin.lang); if (o) r.o = o;
   ['tr','sp','loc'].forEach(f => { if (st && st[f]) r[f] = st[f]; });
   if (st && st.k) r.k = st.k;
+  const u = notesFor(ni.name || ''); if (u.length) r.u = u;
   return Object.keys(r).length ? r : undefined;
 }
 // Old name books (public domain), read straight from the Internet Archive the first time they are needed,
@@ -1244,19 +1275,21 @@ function route(){
   const h = location.hash.replace(/^#/,'');
   if (h.startsWith('list/')) return {name:'list', id:h.slice(5)};
   if (h.startsWith('print/')) return {name:'print', id:h.slice(6)};
+  if (h.startsWith('shared/')) return {name:'shared', id:h.slice(7)};
   if (h === 'lists' || h === 'settings') return {name:h};
   return {name:'search'};
 }
 function render(){
   const r = route();
   document.querySelectorAll('nav.tabs a').forEach(a => {
-    const on = a.dataset.tab === (r.name==='list' || r.name==='print' ? 'lists' : r.name);
+    const on = a.dataset.tab === (['list','print','shared'].includes(r.name) ? 'lists' : r.name);
     on ? a.setAttribute('aria-current','page') : a.removeAttribute('aria-current');
   });
   if (r.name === 'search') renderSearch();
   else if (r.name === 'lists') renderLists();
   else if (r.name === 'list') renderList(r.id);
   else if (r.name === 'print') renderPrint(r.id);
+  else if (r.name === 'shared') renderJoin(r.id);
   else renderSettings();
 }
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
@@ -1409,6 +1442,7 @@ function renderResults(res){
     <p class="credit">Sources: ${res.url ? `<a href="${esc(res.url)}">Wiktionary “${esc(res.title)}”</a> (CC BY-SA 4.0)` : 'Wiktionary (no entry)'}${alt.length ? ' · <a href="https://www.datamuse.com/api/">Datamuse</a> (WordNet)' : ''}${res.wd ? ` · <a href="${esc(res.wd.url)}">Wikidata</a> (CC0)` : ''}${res.nameInfo && res.nameInfo.url ? ` · <a href="${esc(res.nameInfo.url)}">Wikipedia</a> (CC BY-SA 4.0)` : ''}${res.nameInfo && (res.nameInfo.yonge || (res.nameInfo.rootInfo && res.nameInfo.rootInfo.yonge)) ? ` · ${esc(BOOKS.yonge.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.bardsley ? ` · ${esc(BOOKS.bardsley.title)} (public domain, Internet Archive)` : ''}${res.nameInfo && res.nameInfo.stored ? ' · Names: Wiktionary via <a href="https://kaikki.org/">Kaikki.org</a> (CC BY-SA 4.0), <a href="https://github.com/STEPBible/STEPBible-Data">STEPBible</a> (Tyndale House, CC BY 4.0)' : ''}${res.nameInfo && res.nameInfo.bible ? ` · Hitchcock’s Bible Names (public domain, via <a href="https://github.com/BradyStephenson/bible-data">BibleData</a>, CC BY 4.0)` : ''}. Respellings marked <span class="tag auto">auto</span> are machine-generated from the transliteration.</p>`;
   r.querySelectorAll('[data-name-search]').forEach(b => b.onclick = () => { window.scrollTo(0,0); doSearch(b.dataset.nameSearch); });
   r.querySelectorAll('[data-popnames]').forEach(b => b.onclick = () => popularNamesSheet(res));
+  r.querySelectorAll('[data-note]').forEach(b => b.onclick = () => noteSheet(b.dataset.note, () => renderResults(res)));
   r.querySelectorAll('[data-save="meaning"]').forEach(b => b.onclick = () => saveSheet(meaningItem, () => renderResults(res)));
   r.querySelectorAll('[data-save-c]').forEach(b => b.onclick = () => {
     const t = cardTerms(res, b.dataset.saveC)[+b.dataset.i];
@@ -1459,21 +1493,70 @@ function popularNamesSheet(res){
   ];
   const shown = names.slice(0, 2);   // the name and its first root name (e.g. Tania and Tatiana)
   openSheet(`<h2 id="sheetTitle">Name websites</h2>
-    <p class="small muted" style="margin:0 0 4px">Quick, popular meanings. These sites aren’t dictionary sources and sometimes disagree, so compare them with the meaning above. Each opens over the app; close it to come back.</p>
+    <p class="small muted" style="margin:0 0 4px">Quick, popular meanings. These sites aren’t dictionary sources and sometimes disagree, so compare them with the meaning above. Each opens in a small window over the app (on phones, a new page); this list stays open so you can try the next site.</p>
     <p class="small muted" style="margin:0 0 8px"><b>Behind the Name</b>: careful origins · <b>The Bump</b>: short popular meaning · <b>Nameberry</b>: meaning, origin and popularity</p>
     ${shown.map((n, i) => `<div class="pos" style="margin-top:10px">${esc(n)}${i ? ' <span class="small muted" style="font-weight:400">(root name)</span>' : ''}</div>
-      <div class="btns" style="margin:6px 0">${SITES.map(st => `<a class="btn" data-external href="${esc(st.url(n))}" target="_blank" rel="noopener" style="text-decoration:none">${esc(st.name)} ↗</a>`).join('')}</div>`).join('')}
-    <div class="btns"><button class="btn primary" data-x>Close</button></div>`, sh => { sh.querySelector('[data-x]').onclick = closeSheet; });
+      <div class="btns" style="margin:6px 0">${SITES.map(st => `<a class="btn" data-external data-popup href="${esc(st.url(n))}" target="_blank" rel="noopener" style="text-decoration:none">${esc(st.name)} ↗</a>`).join('')}</div>`).join('')}
+    <div class="btns"><button class="btn" data-addnote>✎ Add what you found</button><button class="btn primary" data-x>Close</button></div>`, sh => {
+    sh.querySelector('[data-x]').onclick = closeSheet;
+    sh.querySelector('[data-addnote]').onclick = () => noteSheet(names[0], () => renderResults(res));
+    sh.querySelectorAll('[data-popup]').forEach(a => a.onclick = e => { if (openWindowed(a.href)) e.preventDefault(); });
+  });
+}
+// Add / remove your own meanings for a name
+function noteSheet(name, after){
+  const SITES = ['Nameberry', 'Behind the Name', 'The Bump', 'Other'];
+  const draw = sh => {
+    const notes = notesFor(name);
+    sh.innerHTML = `<h2 id="sheetTitle">Your notes — ${esc(name)}</h2>
+      <p class="small muted" style="margin:0 0 8px">Add a meaning you found, e.g. on a name website. It shows with the other meanings, marked ${NOTE_ICON}, and goes into exports and shared lists.</p>
+      ${notes.map((n, i) => `<div class="item"><div class="main">${noteHTML(n)}</div><button class="rm" data-del="${i}" aria-label="Remove note ${esc(n.t)}">Remove</button></div>`).join('')}
+      <label class="small" for="ntText">Meaning</label>
+      <input class="field" id="ntText" maxlength="120" placeholder="e.g. sun, my God has answered" autocomplete="off">
+      <label class="small" for="ntSite">Where you found it</label>
+      <select class="field" id="ntSite">${SITES.map(x => `<option>${esc(x)}</option>`).join('')}<option value="">(don’t say)</option></select>
+      <div class="btns"><button class="btn" data-x>Done</button><button class="btn primary" data-ok>Add note</button></div>`;
+    sh.querySelector('[data-x]').onclick = () => { closeSheet(); after && after(); };
+    sh.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const a = notesFor(name).slice(); a.splice(+b.dataset.del, 1); setNotes(name, a); draw(sh); });
+    const add = () => {
+      const t = sh.querySelector('#ntText').value.trim().replace(/\s+/g, ' ');
+      if (!t) return sh.querySelector('#ntText').focus();
+      const site = sh.querySelector('#ntSite').value;
+      setNotes(name, notesFor(name).concat([{t, s: site === 'Other' ? '' : site}]));
+      toast('Note added'); draw(sh); sh.querySelector('#ntText').focus();
+    };
+    sh.querySelector('[data-ok]').onclick = add;
+    sh.querySelector('#ntText').addEventListener('keydown', e => { if (e.key === 'Enter') add(); });
+  };
+  openSheet('', draw);
+}
+// Open a site in one reusable pop-up window (centred, about 2/3 of the screen) instead of a new tab.
+// Phones and some browsers open it as a new tab anyway; if pop-ups are blocked the normal link is used.
+let siteWin = null;
+function openWindowed(url){
+  const sw = screen.availWidth || 1200, shh = screen.availHeight || 900;
+  if (sw < 700) return false;   // phones: let the link open normally
+  const w = Math.min(1000, Math.round(sw * 0.7)), h = Math.min(900, Math.round(shh * 0.85));
+  const left = Math.round((screen.availLeft || 0) + (sw - w) / 2), top = Math.round((screen.availTop || 0) + (shh - h) / 2);
+  try{
+    if (siteWin && !siteWin.closed){ siteWin.location.href = url; siteWin.focus(); return true; }
+    siteWin = window.open(url, 'bt-sites', `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+    if (!siteWin) return false;
+    try{ siteWin.opener = null; }catch(e){}
+    siteWin.focus();
+    return true;
+  }catch(e){ return false; }
 }
 // Name facts in the same order as the export table: Transliteration, Origin, Meaning, Locale, Original spelling
 function nameFactsHTML(ni){
-  const st = ni && ni.stored;
-  if (!st) return '';
+  const notes = ni ? notesFor(ni.name) : [];
+  if (!ni || (!ni.stored && !notes.length)) return '';
+  const st = ni.stored || {};
   const spLang = st.sp && /[֐-׿]/.test(st.sp) ? 'he' : st.sp && /[؀-ۿ]/.test(st.sp) ? 'ar' : st.sp && /[Ͱ-Ͽἀ-῿]/.test(st.sp) ? 'grc' : '';
   const rows = [
     ['Transliteration', st.tr ? esc(st.tr) : ''],
     ['Origin', st.o ? esc(st.o) : ''],
-    ['Meaning', storedMeaningHTML(st) || ((ni.wiktGloss || ni.gloss) ? `<b>${esc(ni.wiktGloss || ni.gloss)}</b> <span class="tag wp">${ni.wiktGloss ? 'Wiktionary' : 'Wikipedia'}</span>` : '') || (st.via ? `${esc(st.rel || 'form')} of <button type="button" class="linkbtn" data-name-search="${esc(st.via)}">${esc(st.via)}</button>` : '<span class="muted">not recorded</span>')],
+    ['Meaning', withNotesHTML(storedMeaningHTML(st) || ((ni.wiktGloss || ni.gloss) ? `<b>${esc(ni.wiktGloss || ni.gloss)}</b> <span class="tag wp">${ni.wiktGloss ? 'Wiktionary' : 'Wikipedia'}</span>` : '') || (st.via ? `${esc(st.rel || 'form')} of <button type="button" class="linkbtn" data-name-search="${esc(st.via)}">${esc(st.via)}</button>` : (notes.length ? '' : '<span class="muted">not recorded</span>')), notes)],
     ['Locale', st.loc ? esc(st.loc) : ''],
     ['Original spelling', st.sp ? `<span${spLang ? langAttr(spLang) : ''}>${esc(st.sp)}</span>` : ''],
   ].filter(r => r[1]);
@@ -1502,9 +1585,9 @@ function nameCardHTML(res){
   // the old books only show when no modern source has a meaning (for this name or the name it comes from)
   let modern = false; let mq = ni; while (mq){ if (storedHasMeaning(mq.stored) || mq.wiktGloss || mq.gloss) modern = true; mq = mq.rootInfo; }
   const st = ni && ni.stored;
-  const sumHTML = sm.stored ? storedMeaningHTML(st) : esc(sm.text);
-  return `<details class="pill"><summary><span class="sumwrap"><span>Name meaning — ${esc(title)}</span>${sm.text ? `<span class="sumline">${sumHTML}${sm.code ? `<span class="ocode" title="${esc(ni.origin ? ni.origin.lang : '')}">${esc(sm.code)}</span>` : ''}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
-    <div style="display:flex;justify-content:flex-end"><button class="savebtn" data-save="meaning">☆ Save name</button></div>
+  const sumHTML = withNotesHTML(sm.stored ? storedMeaningHTML(st) : esc(sm.text), ni ? notesFor(ni.name) : []);
+  return `<details class="pill"><summary><span class="sumwrap"><span>Name meaning — ${esc(title)}</span>${sm.text || sumHTML ? `<span class="sumline">${sumHTML}${sm.code ? `<span class="ocode" title="${esc(ni.origin ? ni.origin.lang : '')}">${esc(sm.code)}</span>` : ''}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
+    <div style="display:flex;justify-content:flex-end;gap:6px"><button class="savebtn" data-note="${esc(title)}">✎ Your note</button><button class="savebtn" data-save="meaning">☆ Save name</button></div>
     ${nameFactsHTML(ni)}
     ${chainHTML}
     ${ni ? nameBlockHTML(ni, 0) : ''}
@@ -1602,7 +1685,7 @@ function renderLists(){
   v.innerHTML = `<h2 class="page">My lists</h2>
     <div class="btns"><button class="btn primary" id="nlBtn">+ New list</button><button class="btn" id="exBtn">Export</button><button class="btn" id="imBtn">Import</button></div>
     ${lists.length ? lists.map(l => `<a class="pill" href="#list/${l.id}"><div class="row"><span class="sumtxt">${esc(l.name)}</span>
-      <span class="meta muted small" style="font-weight:400;display:flex;gap:6px;align-items:center;flex:none"><span class="tag ${l.type==='compare'?'cmp':'plain'}">${l.type==='compare'?'Bridging':'Simple'}</span> ${l.items.length} ›</span></div></a>`).join('')
+      <span class="meta muted small" style="font-weight:400;display:flex;gap:6px;align-items:center;flex:none">${l.shared ? '<span class="tag shared">Shared</span>' : ''}<span class="tag ${l.type==='compare'?'cmp':'plain'}">${l.type==='compare'?'Bridging':'Simple'}</span> ${l.items.length} ›</span></div></a>`).join('')
       : '<p class="empty">No lists yet. Create one, or tap ☆ Save on any search result.</p>'}
     <p class="credit">Lists are stored on this device. Use Export / Import to move them between your phone and PC.</p>`;
   $('#nlBtn').onclick = () => newListSheet(l => { location.hash = 'list/' + l.id; });
@@ -1616,7 +1699,7 @@ function itemHTML(it, opts={}){
     ${dwHTML(it)}${d.missing ? ' <span class="small muted">(no transliteration found)</span>' : ''}
     <div class="small">${say ? say + ' · ' : ''}${esc(L[it.lang] ? langName(it.lang) : (it.langName || it.lang))}${it.source==='typed' ? ' <span class="tag plain">typed</span>' : ''}</div>
     ${it.ipa ? `<div class="small muted">IPA: ${esc(it.ipa)}</div>` : ''}
-    <div class="small muted">${it.meaning ? esc(it.meaning) + ' · ' : ''}saved ${esc(fmtDate(it.saved))}${it.url ? ` · <a href="${esc(it.url)}">source</a>` : ''}</div>
+    <div class="small muted">${it.meaning ? esc(it.meaning) + ' · ' : ''}${it.nm && it.nm.u && it.nm.u.length ? withNotesHTML('', it.nm.u) + ' · ' : ''}saved ${esc(fmtDate(it.saved))}${it.url ? ` · <a href="${esc(it.url)}">source</a>` : ''}</div>
   </div>${opts.remove ? `<button class="rm" data-rm="${it.id}" aria-label="Remove ${esc(it.word)}">Remove</button>` : ''}</div>`;
 }
 function renderList(id){
@@ -1624,7 +1707,7 @@ function renderList(id){
   if (!l){ v.innerHTML = `<p class="empty">This list no longer exists.</p><div class="btns"><a class="btn" href="#lists">Back to lists</a></div>`; return; }
   const head = `<p style="margin:10px 0 0"><a href="#lists" class="small">‹ All lists</a></p>
     <h2 class="page">${esc(l.name)} <span class="tag ${l.type==='compare'?'cmp':'plain'}">${l.type==='compare'?'Bridging':'Simple'}</span></h2>
-    <p class="small muted" style="margin:0">${l.items.length} item${l.items.length===1?'':'s'}</p>
+    <p class="small muted" style="margin:0">${l.items.length} item${l.items.length===1?'':'s'}${l.shared ? ' · <span class="tag shared">Shared live</span> changes appear for everyone with the link' : ''}</p>
     <div class="btns"><button class="btn primary" id="shBtn">Share / Export</button><button class="btn" id="rnBtn">Rename</button><button class="btn danger" id="dlBtn">Delete list</button></div>`;
   if (l.type === 'compare') v.innerHTML = head + compareHTML(l);
   else v.innerHTML = head + `<div class="pill static">${l.items.length ? [...l.items].reverse().map(it => itemHTML(it, {remove:true})).join('') : '<p class="empty">Nothing saved yet. Search for a word and tap ☆ Save.</p>'}</div>`;
@@ -1833,22 +1916,47 @@ function shareSheet(l){
     <button class="btn choice" data-pdf style="width:100%;margin:4px 0"><b>Print / Save as PDF</b><small>a clean page you can print, save as PDF or send</small></button>
     <button class="btn choice" data-csv style="width:100%;margin:4px 0"><b>Spreadsheet (CSV)</b><small>the table, opens in Excel, Numbers or Google Sheets</small></button>
     <button class="btn choice" data-json style="width:100%;margin:4px 0"><b>Backup file (JSON)</b><small>the whole list, to import into Bridging Terms on another device</small></button>
-    <div class="info small" style="margin-top:8px">Live shared lists (both of you see changes as they happen) are coming next.</div>
+    <div class="pos" style="margin-top:10px">Share live</div>
+    ${l.shared ? `<p class="small" style="margin:0 0 6px">Everyone with the link sees and edits the same list; changes appear for everyone.</p>
+      <input class="field" readonly value="${esc(sharedLink(l.shared.id))}" aria-label="Share link" id="shLink">
+      <div class="btns"><button class="btn primary" data-copy>Copy link</button>${navigator.share ? '<button class="btn" data-send>Send link…</button>' : ''}</div>
+      <div class="btns"><button class="btn" data-unlink>Stop sharing on this device</button>${l.shared.owner ? '<button class="btn danger" data-end>End sharing for everyone</button>' : ''}</div>`
+    : `<p class="small muted" style="margin:0 0 6px">Make a link: everyone who opens it gets this list, and changes anyone makes appear for everyone (also when one phone was offline for a while).</p>
+      <button class="btn choice" data-live style="width:100%;margin:4px 0" ${FIREBASE_CONFIG ? '' : 'disabled'}><b>Share live…</b><small>${FIREBASE_CONFIG ? 'creates a private link for this list' : 'not set up yet (needs the Firebase settings)'}</small></button>`}
     <div class="btns"><button class="btn" data-x>Close</button></div>`, sh => {
     sh.querySelector('[data-x]').onclick = closeSheet;
     sh.querySelector('[data-pdf]').onclick = () => { closeSheet(); location.hash = 'print/' + l.id; };
     sh.querySelector('[data-csv]').onclick = async () => { closeSheet(); await shareCSV(l, false); };
     sh.querySelector('[data-json]').onclick = () => { closeSheet(); exportData(l); };
+    const q = sel => sh.querySelector(sel);
+    if (q('[data-live]')) q('[data-live]').onclick = async () => {
+      q('[data-live]').disabled = true; q('[data-live] small').textContent = 'Creating the link…';
+      try{ await startSharing(l); shareSheet(l); }
+      catch(e){ toast('Could not share: ' + (navigator.onLine === false ? 'you are offline' : (e.message || 'error'))); q('[data-live]').disabled = false; q('[data-live] small').textContent = 'try again'; }
+    };
+    if (q('[data-copy]')) q('[data-copy]').onclick = async () => { try{ await navigator.clipboard.writeText(sharedLink(l.shared.id)); toast('Link copied'); }catch(e){ q('#shLink').select(); toast('Select the link and copy it'); } };
+    if (q('[data-send]')) q('[data-send]').onclick = async () => { try{ await navigator.share({title: l.name, text: `“${l.name}” on Bridging Terms`, url: sharedLink(l.shared.id)}); }catch(e){} };
+    if (q('[data-unlink]')) q('[data-unlink]').onclick = () => confirmSheet('Stop sharing on this device?', `“${l.name}” stays on this device as your own copy, but no longer updates with the others. You can rejoin with the link.`, 'Stop sharing', () => { unlinkShared(l); render(); toast('Stopped sharing on this device'); });
+    if (q('[data-end]')) q('[data-end]').onclick = () => confirmSheet('End sharing for everyone?', `The shared copy of “${l.name}” is deleted and the link stops working. Everyone keeps their own copy of the list as it is now. This can't be undone.`, 'End sharing', async () => { try{ await endSharing(l); render(); toast('Sharing ended'); }catch(e){ toast('Could not end sharing — are you online?'); } });
   });
 }
 // Words saved before v1.13 have no name record: fill it from the stored names (local files, quick)
 async function fillNameRecords(l){
   let changed = false;
   for (const it of l.items){
-    if (it.nm || it.lang !== 'en' || !/^[\p{L}'’-]+$/u.test(it.word || '')) continue;
+    // skip words that already have name details (a word with only your notes still gets them)
+    if ((it.nm && (it.nm.m || it.nm.o)) || it.lang !== 'en' || !/^[\p{L}'’-]+$/u.test(it.word || '')) continue;
     try{
       const st = await storedName(it.word);
-      if (st){ const r = {}; ['m','o','tr','sp','loc','k'].forEach(f => { if (st[f]) r[f] = Array.isArray(st[f]) ? st[f].slice(0, 3) : st[f]; }); if (Object.keys(r).length){ it.nm = r; changed = true; } }
+      const u = notesFor(it.word);
+      if (st || u.length){
+        const r = {};
+        if (st) ['m','o','tr','sp','loc','k'].forEach(f => { if (st[f]) r[f] = Array.isArray(st[f]) ? st[f].slice(0, 3) : st[f]; });
+        if (u.length) r.u = u;
+        const before = stableJSON(it.nm || {});
+        it.nm = Object.assign(r, it.nm || {});
+        if (stableJSON(it.nm) !== before) changed = true;
+      }
     }catch(e){}
   }
   if (changed) saveLists();
@@ -1865,7 +1973,7 @@ function exportRow(it){
     name: dwText(it),
     tr: nm.tr || (nonLatin ? cap((it.tr || it.autoTr || '').split(/\s*[,;\/]\s*/)[0]) : ''),
     origin: nm.o || (it.lang !== 'en' ? (L[it.lang] ? langName(it.lang) : (it.langName || it.lang)) : ''),
-    meanings, loc: nm.loc || '',
+    meanings, notes: cleanNotes(nm.u), loc: nm.loc || '',
     sp: nm.sp || (nonLatin ? it.word : ''),
     spLang: nm.sp ? spLangOf(nm.sp) : (nonLatin ? it.lang : ''),
   };
@@ -1873,7 +1981,7 @@ function exportRow(it){
 function csvText(l){
   const q = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
   const head = ['Name','Transliteration','Origin','Meaning','Locale','Original spelling'];
-  const rows = l.items.map(exportRow).map(r => [r.name, r.tr, r.origin, r.meanings.join(' · '), r.loc, r.sp]);
+  const rows = l.items.map(exportRow).map(r => [r.name, r.tr, r.origin, r.meanings.concat(r.notes.map(noteText)).join(' · '), r.loc, r.sp]);
   return '﻿' + [head].concat(rows).map(r => r.map(x => q(String(x || ''))).join(',')).join('\r\n') + '\r\n';
 }
 async function shareCSV(l, viaShare){
@@ -1911,13 +2019,204 @@ async function renderPrint(id){
       ${combos.length ? `<h2>2. Combinations</h2><ul class="pcombos">${combos.map(c => `<li><b>${esc(c.slots.slice(0, c.n).map(s => { const it = item(s); return it ? dwText(it) : '—'; }).join(' '))}</b></li>`).join('')}</ul>` : ''}
       <h2>${combos.length ? '3' : '2'}. Table</h2>
       <div class="ptable-wrap"><table class="ptable"><thead><tr><th>Name</th><th>Transliteration</th><th>Origin</th><th>Meaning</th><th>Locale</th><th>Original spelling</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.tr)}</td><td>${esc(r.origin)}</td><td>${r.meanings.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ')}</td><td>${esc(r.loc)}</td><td${r.spLang ? langAttr(r.spLang) : ''}>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="small muted pcredit">Meanings: most likely first, in bold. Sources: names checked by hand, STEPBible lexicons (Tyndale House, CC BY 4.0), Wiktionary (CC BY-SA 4.0).</p>
+      <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.tr)}</td><td>${esc(r.origin)}</td><td>${withNotesHTML(r.meanings.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · '), r.notes)}</td><td>${esc(r.loc)}</td><td${r.spLang ? langAttr(r.spLang) : ''}>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>
+      <p class="small muted pcredit">Meanings: most likely first, in bold; ✎ marks your own notes. Sources: names checked by hand, STEPBible lexicons (Tyndale House, CC BY 4.0), Wiktionary (CC BY-SA 4.0).</p>
     </article>`;
   $('#prBtn').onclick = () => window.print();
   $('#csvBtn').onclick = () => shareCSV(l, false);
   if ($('#csvShare')) $('#csvShare').onclick = () => shareCSV(l, true);
 }
+/* ---------- Live shared lists (Firebase Cloud Firestore) ---------- */
+// Web-app settings from the Firebase console (Project settings → Your apps). They are public by design:
+// what anyone can read or change is decided by the security rules in firestore.rules.
+const FIREBASE_CONFIG = null;
+const FB_VER = '13.4.0';
+let fbP = null;
+function fb(){
+  if (!FIREBASE_CONFIG) return Promise.reject(new Error('sharing is not set up'));
+  if (!fbP) fbP = (async () => {
+    const base = `https://www.gstatic.com/firebasejs/${FB_VER}/`;
+    const [A, U, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    const app = A.initializeApp(FIREBASE_CONFIG);
+    const auth = U.getAuth(app);
+    await auth.authStateReady();
+    if (!auth.currentUser) await U.signInAnonymously(auth);   // no account needed: an anonymous ID for this device
+    let db;
+    try{ db = F.initializeFirestore(app, {localCache: F.persistentLocalCache({tabManager: F.persistentMultipleTabManager()})}); }
+    catch(e){ db = F.getFirestore(app); }
+    return {F, db, uid: auth.currentUser.uid};
+  })().catch(e => { fbP = null; throw e; });
+  return fbP;
+}
+const sharedLink = id => location.origin + location.pathname + '#shared/' + id;
+const newShareId = () => { const a = new Uint8Array(20), c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; crypto.getRandomValues(a); return [...a].map(x => c[x % c.length]).join(''); };
+const stableJSON = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v);
+const shItem = it => { const d = JSON.parse(JSON.stringify(it)); delete d.id; return d; };
+const shCombo = c => ({name: c.name || '', n: c.n || 2, slots: (c.slots || []).slice(0, 4).map(x => x || null), saved: c.saved || ''});
+const shBase = {}, shUnsub = {};
+function persistQuiet(){ const at = Date.now(); store.set('lists', lists); store.set('listsSavedAt', at); backup.put('lists', {lists: JSON.parse(JSON.stringify(lists)), savedAt: at}); }
+// Write this device's changes (new / changed / removed words and combinations, the name) to the shared copy
+async function pushShared(l){
+  const b = shBase[l.id];
+  if (!l.shared || !b || !b.ready) return;
+  const {F, db} = await fb();
+  const ref = F.doc(db, 'sharedLists', l.shared.id);
+  let batch = F.writeBatch(db), n = 0;
+  const commits = [];
+  const add = () => { if (++n >= 400){ commits.push(batch.commit()); batch = F.writeBatch(db); n = 0; } };
+  const meta = stableJSON({name: l.name, type: l.type});
+  if (meta !== b.meta){ batch.set(ref, {name: l.name, type: l.type, updated: F.serverTimestamp()}, {merge: true}); b.meta = meta; add(); }
+  for (const [kind, arr, conv] of [['items', l.items, shItem], ['combos', l.combos || [], shCombo]]){
+    const seen = new Set();
+    for (const x of arr){
+      seen.add(x.id);
+      const d = conv(x), j = stableJSON(d);
+      if (b[kind].get(x.id) !== j){ batch.set(F.doc(ref, kind, x.id), d); b[kind].set(x.id, j); add(); }
+    }
+    for (const k of [...b[kind].keys()]) if (!seen.has(k)){ batch.delete(F.doc(ref, kind, k)); b[kind].delete(k); add(); }
+    l.shared.known = l.shared.known || {};
+    l.shared.known[kind] = [...b[kind].keys()];
+  }
+  if (n) commits.push(batch.commit());
+  persistQuiet();
+  await Promise.all(commits);   // resolves once the server has them; offline they wait in the device's queue
+}
+let pushTimer = null;
+function scheduleSharedPush(){
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    for (const id of Object.keys(shUnsub)) if (!lists.some(l => l.id === id)) stopListening(id);   // list deleted on this device
+    lists.filter(l => l.shared).forEach(l => pushShared(l).catch(() => {}));
+  }, 300);
+}
+// Show changes from others: re-draw the list (later, if you are typing in it)
+let renderWaiting = false;
+function sharedChanged(l){
+  persistQuiet();
+  const r = route();
+  if (!((r.name === 'list' && r.id === l.id) || r.name === 'lists' || (r.name === 'print' && r.id === l.id))) return;
+  const a = document.activeElement;
+  if (a && $('#view').contains(a) && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)){
+    if (!renderWaiting){ renderWaiting = true; $('#view').addEventListener('focusout', () => { renderWaiting = false; setTimeout(render, 50); }, {once: true}); }
+    return;
+  }
+  render();
+}
+function stopListening(listId){ (shUnsub[listId] || []).forEach(u => { try{ u(); }catch(e){} }); delete shUnsub[listId]; delete shBase[listId]; }
+// Keep a shared list in step with the shared copy. Three-way: "known" remembers what was in the shared copy last time,
+// so a word missing from the shared copy was removed by someone else, and a word this device never sent is new here.
+async function listenShared(l){
+  if (!l.shared || shUnsub[l.id]) return;
+  const {F, db} = await fb();
+  if (!l.shared || shUnsub[l.id]) return;
+  const ref = F.doc(db, 'sharedLists', l.shared.id);
+  const b = shBase[l.id] = {items: new Map(), combos: new Map(), meta: '', ready: false, got: {}};
+  const ready = () => { if (!b.ready && b.got.meta && b.got.items && b.got.combos){ b.ready = true; pushShared(l).catch(() => {}); } };
+  const uMeta = F.onSnapshot(ref, snap => {
+    if (!snap.exists()){ if (!snap.metadata.fromCache) sharedGone(l); return; }
+    const d = snap.data();
+    if (d.name && d.name !== l.name){ l.name = d.name; sharedChanged(l); }
+    b.meta = stableJSON({name: l.name, type: l.type}); b.got.meta = true; ready();
+  }, () => {});
+  const sub = kind => F.onSnapshot(F.collection(ref, kind), snap => {
+    const arr = () => kind === 'items' ? l.items : (l.combos = l.combos || []);
+    const conv = kind === 'items' ? shItem : shCombo;
+    let changed = false;
+    if (!b.got[kind]){
+      if (snap.metadata.fromCache && snap.empty) return;   // nothing cached yet: wait for the server
+      const remote = new Set(snap.docs.map(x => x.id)), known = new Set(((l.shared.known || {})[kind]) || []);
+      for (const x of [...arr()]){
+        if (!remote.has(x.id) && known.has(x.id)){   // removed by someone else while this device was away
+          if (kind === 'items') removeItem(l, x.id); else l.combos = l.combos.filter(c => c.id !== x.id);
+          changed = true;
+        }
+      }
+    }
+    snap.docChanges().forEach(c => {
+      const id = c.doc.id;
+      if (c.type === 'removed'){
+        if (arr().some(x => x.id === id)){ if (kind === 'items') removeItem(l, id); else l.combos = l.combos.filter(x => x.id !== id); changed = true; }
+        b[kind].delete(id); return;
+      }
+      const d = c.doc.data(), j = stableJSON(d), cur = arr().find(x => x.id === id);
+      if (!cur){ arr().push(Object.assign({}, d, {id})); changed = true; }
+      else if (stableJSON(conv(cur)) !== j){
+        Object.keys(cur).forEach(k => { if (k !== 'id') delete cur[k]; }); Object.assign(cur, d, {id}); changed = true;
+        if (kind === 'items' && cur.lang === 'en'){ const k = nameKey(cur.word), u = cleanNotes(cur.nm && cur.nm.u); if (u.length) nameNotes[k] = u; else delete nameNotes[k]; store.set('notes', nameNotes); }
+      }
+      b[kind].set(id, j);
+    });
+    if (!b.got[kind]){ b.got[kind] = true; ready(); }
+    if (changed){ if (l.type === 'compare') ensureBoxes(l); sharedChanged(l); }
+  }, () => {});
+  shUnsub[l.id] = [uMeta, sub('items'), sub('combos')];
+}
+async function startSharing(l){
+  const {F, db, uid} = await fb();
+  const id = newShareId(), ref = F.doc(db, 'sharedLists', id);
+  await F.setDoc(ref, {name: l.name, type: l.type, owner: uid, created: F.serverTimestamp(), updated: F.serverTimestamp()});
+  l.shared = {id, owner: true, known: {items: [], combos: []}};
+  shBase[l.id] = {items: new Map(), combos: new Map(), meta: stableJSON({name: l.name, type: l.type}), ready: true, got: {meta: true, items: true, combos: true}};
+  await pushShared(l);   // uploads every word and combination
+  saveLists();
+  listenShared(l).catch(() => {});
+}
+function unlinkShared(l){ stopListening(l.id); delete l.shared; saveLists(); }
+function sharedGone(l){
+  if (!l.shared) return;
+  const name = l.name;
+  unlinkShared(l);
+  toast(`“${name}” is no longer shared — your copy is kept`);
+  const r = route(); if ((r.name === 'list' && r.id === l.id) || r.name === 'lists') render();
+}
+async function endSharing(l){
+  const {F, db} = await fb();
+  const ref = F.doc(db, 'sharedLists', l.shared.id);
+  stopListening(l.id);
+  for (const kind of ['items', 'combos']){
+    const snap = await F.getDocs(F.collection(ref, kind));
+    for (let i = 0; i < snap.docs.length; i += 400){ const bt = F.writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => bt.delete(d.ref)); await bt.commit(); }
+  }
+  await F.deleteDoc(ref);
+  delete l.shared; saveLists();
+}
+// Opening a share link: preview, then add it to this device's lists
+async function renderJoin(id){
+  const v = $('#view');
+  const mine = lists.find(l => l.shared && l.shared.id === id);
+  if (mine){ location.replace('#list/' + mine.id); return; }
+  if (!FIREBASE_CONFIG){ v.innerHTML = '<p class="empty">Shared lists aren’t set up in this version of the app yet.</p>'; return; }
+  if (!/^[A-Za-z0-9]{16,40}$/.test(id)){ v.innerHTML = '<p class="empty">This share link isn’t complete — ask for it to be sent again.</p>'; return; }
+  v.innerHTML = '<p class="muted" style="margin-top:16px">Opening the shared list…</p>';
+  try{
+    const {F, db} = await fb();
+    const ref = F.doc(db, 'sharedLists', id);
+    const [meta, items] = await Promise.all([F.getDoc(ref), F.getDocs(F.collection(ref, 'items'))]);
+    if (route().name !== 'shared') return;
+    if (!meta.exists()){ v.innerHTML = '<p class="empty">This shared list no longer exists — sharing may have been ended.</p><div class="btns"><a class="btn" href="#lists">My lists</a></div>'; return; }
+    const d = meta.data();
+    const words = items.docs.map(x => x.data()).sort((a, c) => (a.saved || '').localeCompare(c.saved || ''));
+    v.innerHTML = `<h2 class="page">Shared list</h2>
+      <div class="pill static"><div class="item"><div class="main"><b style="font-size:1.15rem">${esc(d.name)}</b>
+        <div class="small muted">${d.type === 'compare' ? 'Bridging' : 'Simple'} list · ${words.length} word${words.length === 1 ? '' : 's'}</div>
+        <p style="margin:8px 0 0">${words.slice(0, 40).map(w => esc(dwText(w))).join(' · ')}${words.length > 40 ? ' …' : ''}</p></div></div></div>
+      <p class="small muted">Adding it keeps it in step with everyone who has the link: words and combinations anyone adds or removes appear for all.</p>
+      <div class="btns"><a class="btn" href="#lists">Not now</a><button class="btn primary" id="joinBtn">Add to my lists</button></div>`;
+    $('#joinBtn').onclick = async () => {
+      const l = {id: uid(), name: d.name || 'Shared list', type: d.type === 'compare' ? 'compare' : 'simple', created: new Date().toISOString(), items: [], combos: [], shared: {id, owner: false, known: {items: [], combos: []}}};
+      if (l.type === 'compare') l.boxes = {n: 2, slots: [null, null, null, null], active: 0};
+      lists.push(l); saveLists();
+      await listenShared(l).catch(() => {});
+      location.hash = 'list/' + l.id;
+      toast('Shared list added');
+    };
+  }catch(e){
+    v.innerHTML = `<p class="empty">Couldn’t open the shared list${navigator.onLine === false ? ' — you are offline' : ''}. Try again in a moment.</p><div class="btns"><button class="btn" onclick="render()">Try again</button></div>`;
+  }
+}
+// Start listening to every shared list when the app opens
+if (FIREBASE_CONFIG) setTimeout(() => lists.filter(l => l.shared).forEach(l => listenShared(l).catch(() => {})), 500);
+
 $('#importFile').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   let data;
@@ -1947,6 +2246,7 @@ function normNm(n){
   const r = {};
   if (Array.isArray(n.m)) r.m = n.m.slice(0, 3).map(String);
   if (Array.isArray(n.k)) r.k = n.k.slice(0, 4).map(String);
+  const u = cleanNotes(n.u); if (u.length) r.u = u;
   ['tr','o','loc','sp'].forEach(f => { if (n[f]) r[f] = String(n[f]); });
   return Object.keys(r).length ? r : undefined;
 }
@@ -2043,7 +2343,7 @@ function openLinkSheet(url){
   openSheet(`<div id="lpBody"><div class="loading"><span class="spin" aria-hidden="true"></span> Loading preview…</div></div>
     <div class="btns"><button class="btn" data-x>Close</button><a class="btn primary" data-external href="${esc(url)}" target="_blank" rel="noopener" style="text-decoration:none">Open on ${esc(host)} ↗</a></div>`, sh => {
     sh.querySelector('[data-x]').onclick = closeSheet;
-    sh.querySelector('[data-external]').onclick = () => setTimeout(closeSheet, 100);
+    sh.querySelector('[data-external]').onclick = e => { if (openWindowed(url)) e.preventDefault(); setTimeout(closeSheet, 100); };
     linkPreview(url).then(d => { const b = $('#lpBody'); if (b) b.innerHTML = `<h2 id="sheetTitle" class="sr">${esc(d.title)}</h2>` + lpBody(d, false); });
   });
 }

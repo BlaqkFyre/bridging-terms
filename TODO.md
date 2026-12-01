@@ -87,6 +87,12 @@
 - [x] Meanings written as "literally translated as …" on Wikipedia are now picked up (Eliana: "my God has answered"); the name card shows that live meaning instead of "not recorded"
 - [x] Root names with accented letters no longer cut short (Aeli → Aeliāna), also fixed in look-ups saved earlier
 
+## Done (v1.15.0, 1 Dec 2026)
+- [x] Live shared lists built (Firebase Cloud Firestore, anonymous sign-in, security rules in `firestore.rules`); switched off until the Firebase web-app settings are added to `FIREBASE_CONFIG`
+- [x] Name websites (Behind the Name, The Bump, Nameberry) and "Open on …" links open in one reusable pop-up window on computers (phones: a new page)
+- [x] Your notes: "✎ Your note" on the name card and "Add what you found" on the name-websites list; notes show with the other meanings marked ✎ — in the card, in lists, in the printed table and spreadsheet, and in shared lists
+- Checked: the name sites can't be read by the app (they don't allow other sites to read or embed them, and their terms don't allow copying), hence the notes
+
 ## Next (names & lists)
 - [ ] Live shared lists: one list both people see and edit, changes appear for both (needs a free cloud database — see notes in chat, Dec 2026)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)

@@ -1,0 +1,43 @@
+rules_version = '2';
+// Security rules for Bridging Terms live shared lists.
+// Paste into Firebase console → Firestore Database → Rules → Publish.
+//
+// How access works: a shared list is reachable only by its long random link code (20 characters).
+// Anyone with the link can read and edit it (like a link-shared document); nobody can list or search
+// for shared lists. Every app user signs in anonymously first, and only the person who started
+// sharing can end it. Sizes are capped so the database can't be filled with junk.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /sharedLists/{listId} {
+      function signedIn() { return request.auth != null; }
+      function goodId() { return listId.size() >= 16 && listId.size() <= 40; }
+      function goodMeta(d) {
+        return d.keys().hasOnly(['name', 'type', 'owner', 'created', 'updated'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 120
+          && d.type in ['simple', 'compare'];
+      }
+
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if signedIn() && goodId() && goodMeta(request.resource.data)
+        && request.resource.data.owner == request.auth.uid;
+      allow update: if signedIn() && goodMeta(request.resource.data)
+        && request.resource.data.owner == resource.data.owner;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+
+      // Words and saved combinations: one document each, so two people adding at once never clash
+      match /{kind}/{docId} {
+        function parentExists() { return exists(/databases/$(database)/documents/sharedLists/$(listId)); }
+        function goodDoc(d) {
+          return (kind == 'items' || kind == 'combos') && docId.size() <= 40 && d.size() <= 30
+            && (!('word' in d) || (d.word is string && d.word.size() <= 200))
+            && (!('meaning' in d) || (d.meaning is string && d.meaning.size() <= 1000));
+        }
+        allow read: if signedIn() && (kind == 'items' || kind == 'combos');
+        allow create, update: if signedIn() && parentExists() && goodDoc(request.resource.data);
+        allow delete: if signedIn() && (kind == 'items' || kind == 'combos');
+      }
+    }
+  }
+}
