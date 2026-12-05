@@ -109,10 +109,15 @@
 - [x] Favourites: ☆/★ on each name in a list (favourites get a coloured border)
 - [x] Filter chips in a list's Names tab: All · ★ Favourites · Girl · Boy · origin family (Hebrew, Greek, Latin, English, Germanic, Celtic…), with "x of y shown"
 - [x] Drag ⋮⋮ to reorder names (touch, mouse or pen; arrow keys on the handle too); the order is saved, used by the table/export and kept in imports and shared lists
+- [x] Favourite combinations: ☆/★ on each saved combination, All / ★ Favourites filter, saved combinations open by default in the Combos tab; favourites marked ★ and listed first in the export; kept in imports and shared lists
 - [x] Locale kept short (2–3 words): "Lucania, Italy", "England", "Islay, Scotland" — in checked names, the stored names, and older saved names
 
+## Done (v1.18.0, 5 Dec 2026)
+- [x] Live shared lists switched on: Firebase project `bridging-terms` (Firestore, anonymous sign-in, rules from `firestore.rules` published, `blaqkfyre.github.io` authorised)
+- [x] Tested between two separate browser windows: join by link; add / remove / rename / favourites / order sync both ways; both editing at once; one side offline then back (nothing lost); same order on every device (dragged order, then by when added); stop sharing on one device keeps that copy; end sharing for everyone deletes the cloud copy and everyone keeps theirs; old links say the list no longer exists; rules refuse browsing lists, bad link codes, wrong owner and words without a list
+- [x] Fixed: ending sharing used to empty the other person's copy (the list is now removed before its words, plus a safety check)
+
 ## Next (names & lists)
-- [ ] Live shared lists: one list both people see and edit, changes appear for both (needs a free cloud database — see notes in chat, Dec 2026)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time
 - [ ] Wikidata "same name in other languages" links (Luke ↔ Λουκᾶς ↔ Lukas ↔ Luca)

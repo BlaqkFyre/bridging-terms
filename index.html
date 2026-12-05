@@ -195,6 +195,9 @@ body[data-sec="settings"]{--teal:var(--s-settings);--tealbg:var(--s-settings-bg)
 .drag:active{cursor:grabbing}
 .ncard.dragging{box-shadow:var(--shadow);border-color:var(--teal);position:relative;z-index:3}
 .chip[aria-pressed="true"]{background:var(--tealbg);border-color:var(--teal);font-weight:600}
+.cbrow{align-items:center}
+.cbrow .star{width:40px;height:40px;margin-left:-8px}
+.cbrow.fav b{color:var(--teal)}
 .fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(86px + env(safe-area-inset-bottom));height:54px;padding:0 20px 0 16px;border-radius:27px;background:var(--teal);color:var(--teal-ink);font-weight:700;display:flex;align-items:center;gap:8px;text-decoration:none;box-shadow:var(--shadow);z-index:15;border:0;cursor:pointer}
 .fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
 .setcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:12px 0}
@@ -444,7 +447,7 @@ h2.page{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:
 
 <script>
 'use strict';
-const APP_VERSION = '1.17.0';
+const APP_VERSION = '1.18.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -2200,6 +2203,7 @@ function ensureBoxes(l){
   const b = l.boxes;
   if (b.active == null || b.active >= b.n || b.slots[b.active]) b.active = b.slots.slice(0,b.n).findIndex(s => !s);
 }
+const comboFavOnly = {};   // per list: show only favourite combinations
 function compareHTML(l, opts = {}){
   ensureBoxes(l);
   const b = l.boxes; const item = id => l.items.find(i => i.id === id);
@@ -2244,9 +2248,15 @@ function compareHTML(l, opts = {}){
     <p class="lbl">Words in this list — tap to lock into the next box</p>
     ${l.items.length ? `<div class="chips">${l.items.map(it => `<button class="chip" data-pick="${it.id}" ${used.has(it.id)?'disabled':''}${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</button>`).join('')}</div>`
       : '<p class="empty">No words yet — save words from Search into this list, or type one above.</p>'}
-    <details class="pill"><summary><span>Saved combinations</span><span class="meta">${l.combos.length} ${ICON.chev}</span></summary><div class="body">
-      ${l.combos.length ? l.combos.map(cb => `<div class="item"><div class="main"><b>${esc(cb.name)}</b><div class="small muted">${cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it ? esc(dwText(it)) : '—'; }).join(' ')} · ${esc(fmtDate(cb.saved))}</div>${(() => { const ms = cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it && it.nm && it.nm.m ? it.nm.m[0] : ''; }).filter(Boolean); return ms.length ? `<div class="small muted">${esc(ms.join(' · '))}</div>` : ''; })()}</div>
-        <button class="rm" data-open="${cb.id}">Open</button><button class="rm" data-delc="${cb.id}" aria-label="Delete combination ${esc(cb.name)}">Delete</button></div>`).join('') : '<p class="muted small">Lock 2 or more words into boxes, then tap Save combination.</p>'}
+    <details class="pill"${opts.tabbed ? ' open' : ''}><summary><span>Saved combinations</span><span class="meta">${l.combos.length} ${ICON.chev}</span></summary><div class="body">
+      ${(() => {
+        if (!l.combos.length) return '<p class="muted small">Lock 2 or more words into boxes, then tap Save combination.</p>';
+        const favN = l.combos.filter(c => c.fav).length, only = !!comboFavOnly[l.id];
+        const shownC = l.combos.filter(c => !only || c.fav);
+        return `<div class="chips" role="group" aria-label="Show combinations" style="margin-top:0"><button type="button" class="chip" data-cfilter="all" aria-pressed="${!only}">All ${l.combos.length}</button><button type="button" class="chip" data-cfilter="fav" aria-pressed="${only}">★ Favourites ${favN}</button></div>`
+          + (shownC.map(cb => `<div class="item cbrow${cb.fav ? ' fav' : ''}"><button type="button" class="star" data-cfav="${cb.id}" aria-pressed="${!!cb.fav}" aria-label="${cb.fav ? 'Remove ' + esc(cb.name) + ' from favourites' : 'Add ' + esc(cb.name) + ' to favourites'}">${cb.fav ? '★' : '☆'}</button><div class="main"><b>${esc(cb.name)}</b><div class="small muted">${cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it ? esc(dwText(it)) : '—'; }).join(' ')} · ${esc(fmtDate(cb.saved))}</div>${(() => { const ms = cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it && it.nm && it.nm.m ? it.nm.m[0] : ''; }).filter(Boolean); return ms.length ? `<div class="small muted">${esc(ms.join(' · '))}</div>` : ''; })()}</div>
+        <button class="rm" data-open="${cb.id}">Open</button><button class="rm" data-delc="${cb.id}" aria-label="Delete combination ${esc(cb.name)}">Delete</button></div>`).join('') || '<p class="muted small">No favourite combinations yet — tap ☆ on one.</p>');
+      })()}
     </div></details>
     ${opts.tabbed ? '' : `<details class="pill"><summary><span>Manage words</span><span class="meta">${l.items.length} ${ICON.chev}</span></summary><div class="body">
       ${l.items.length ? [...l.items].reverse().map(it => itemHTML(it, {remove:true})).join('') : '<p class="muted small">No words yet.</p>'}
@@ -2334,6 +2344,8 @@ function wireCompare(l){
     promptSheet('Name this combination', words.join(' '), 'Save', name => { l.combos.push({id:uid(), name, n:b.n, slots:b.slots.slice(), saved:new Date().toISOString()}); saveLists(); render(); toast('Combination saved'); });
   };
   v.querySelectorAll('[data-open]').forEach(x => x.onclick = () => { const cb = l.combos.find(c=>c.id===x.dataset.open); b.n = cb.n; b.slots = cb.slots.map(id => l.items.some(i=>i.id===id) ? id : null); while (b.slots.length<4) b.slots.push(null); b.active = null; saveLists(); render(); window.scrollTo(0,0); });
+  v.querySelectorAll('[data-cfav]').forEach(x => x.onclick = () => { const cb = l.combos.find(c => c.id === x.dataset.cfav); if (!cb) return; if (cb.fav) delete cb.fav; else cb.fav = true; saveLists(); render(); });
+  v.querySelectorAll('[data-cfilter]').forEach(x => x.onclick = () => { comboFavOnly[l.id] = x.dataset.cfilter === 'fav'; render(); });
   v.querySelectorAll('[data-delc]').forEach(x => x.onclick = () => { const cb = l.combos.find(c=>c.id===x.dataset.delc); confirmSheet('Delete combination?', `“${cb.name}” will be removed. The words stay in the list.`, 'Delete', () => { l.combos = l.combos.filter(c => c !== cb); saveLists(); render(); }); });
 }
 
@@ -2457,7 +2469,7 @@ async function renderPrint(id){
       <p class="small muted">${l.items.length} name${l.items.length === 1 ? '' : 's'} · ${esc(fmtDate(new Date().toISOString()))} · Bridging Terms</p>
       <h2>1. Names</h2>
       ${l.items.length ? `<p class="pnames">${l.items.map(it => `<span${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</span>`).join('<span class="sep"> · </span>')}</p>` : '<p class="muted">No names yet.</p>'}
-      ${combos.length ? `<h2>2. Combinations</h2><ul class="pcombos">${combos.map(c => `<li><b>${esc(c.slots.slice(0, c.n).map(s => { const it = item(s); return it ? dwText(it) : '—'; }).join(' '))}</b></li>`).join('')}</ul>` : ''}
+      ${combos.length ? `<h2>2. Combinations</h2><ul class="pcombos">${[...combos].sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).map(c => `<li><b>${esc(c.slots.slice(0, c.n).map(s => { const it = item(s); return it ? dwText(it) : '—'; }).join(' '))}</b>${c.fav ? ' <span aria-label="favourite">★</span>' : ''}</li>`).join('')}</ul>` : ''}
       <h2>${combos.length ? '3' : '2'}. Table</h2>
       <div class="ptable-wrap"><table class="ptable"><thead><tr><th>Name</th><th>Transliteration</th><th>Origin</th><th>Meaning</th><th>Locale</th><th>Original spelling</th></tr></thead>
       <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.tr)}</td><td>${esc(r.origin)}</td><td>${withNotesHTML(r.meanings.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · '), r.notes)}</td><td>${esc(r.loc)}</td><td${r.spLang ? langAttr(r.spLang) : ''}>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>
@@ -2470,7 +2482,14 @@ async function renderPrint(id){
 /* ---------- Live shared lists (Firebase Cloud Firestore) ---------- */
 // Web-app settings from the Firebase console (Project settings → Your apps). They are public by design:
 // what anyone can read or change is decided by the security rules in firestore.rules.
-const FIREBASE_CONFIG = null;
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyCcyHRo-bKIwwyGZiRG4jz3qIYPtFKYvyg',
+  authDomain: 'bridging-terms.firebaseapp.com',
+  projectId: 'bridging-terms',
+  storageBucket: 'bridging-terms.firebasestorage.app',
+  messagingSenderId: '538522845392',
+  appId: '1:538522845392:web:fe729fa7f0f6a5a7ea9ed5',
+};
 const FB_VER = '13.4.0';
 let fbP = null;
 function fb(){
@@ -2493,7 +2512,7 @@ const sharedLink = id => location.origin + location.pathname + '#shared/' + id;
 const newShareId = () => { const a = new Uint8Array(20), c = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789'; crypto.getRandomValues(a); return [...a].map(x => c[x % c.length]).join(''); };
 const stableJSON = o => JSON.stringify(o, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.keys(v).sort().reduce((a, x) => (a[x] = v[x], a), {}) : v);
 const shItem = it => { const d = JSON.parse(JSON.stringify(it)); delete d.id; return d; };
-const shCombo = c => ({name: c.name || '', n: c.n || 2, slots: (c.slots || []).slice(0, 4).map(x => x || null), saved: c.saved || ''});
+const shCombo = c => Object.assign({name: c.name || '', n: c.n || 2, slots: (c.slots || []).slice(0, 4).map(x => x || null), saved: c.saved || ''}, c.fav ? {fav: true} : {});
 const shBase = {}, shUnsub = {};
 function persistQuiet(){ const at = Date.now(); store.set('lists', lists); store.set('listsSavedAt', at); backup.put('lists', {lists: JSON.parse(JSON.stringify(lists)), savedAt: at}); }
 // Write this device's changes (new / changed / removed words and combinations, the name) to the shared copy
@@ -2559,8 +2578,13 @@ async function listenShared(l){
     if (d.name && d.name !== l.name){ l.name = d.name; sharedChanged(l); }
     b.meta = stableJSON({name: l.name, type: l.type}); b.got.meta = true; ready();
   }, () => {});
-  const sub = kind => F.onSnapshot(F.collection(ref, kind), snap => {
+  const sub = kind => F.onSnapshot(F.collection(ref, kind), async snap => {
     const arr = () => kind === 'items' ? l.items : (l.combos = l.combos || []);
+    // safety: if every word vanishes at once, check the list still exists before copying that (ended sharing keeps your copy)
+    if (b.got[kind] && !snap.metadata.fromCache && snap.docChanges().some(c => c.type === 'removed') && snap.size === 0 && arr().length > 1){
+      try{ if (!(await F.getDoc(ref)).exists()){ sharedGone(l); return; } }catch(e){}
+      if (!l.shared || !shUnsub[l.id]) return;
+    }
     const conv = kind === 'items' ? shItem : shCombo;
     let changed = false;
     if (!b.got[kind]){
@@ -2589,7 +2613,8 @@ async function listenShared(l){
     });
     if (!b.got[kind]){ b.got[kind] = true; ready(); }
     if (changed){
-      if (kind === 'items' && l.items.some(x => Number.isFinite(x.ord))) l.items.sort((a, b) => (Number.isFinite(a.ord) ? a.ord : 1e9) - (Number.isFinite(b.ord) ? b.ord : 1e9));
+      // same order on every device: the order someone dragged, then names added later by when they were added
+      if (kind === 'items') l.items.sort((a, b) => ((Number.isFinite(a.ord) ? a.ord : 1e9) - (Number.isFinite(b.ord) ? b.ord : 1e9)) || String(a.saved || '').localeCompare(String(b.saved || '')) || String(a.id).localeCompare(String(b.id)));
       if (l.type === 'compare') ensureBoxes(l);
       sharedChanged(l);
     }
@@ -2618,11 +2643,13 @@ async function endSharing(l){
   const {F, db} = await fb();
   const ref = F.doc(db, 'sharedLists', l.shared.id);
   stopListening(l.id);
-  for (const kind of ['items', 'combos']){
-    const snap = await F.getDocs(F.collection(ref, kind));
-    for (let i = 0; i < snap.docs.length; i += 400){ const bt = F.writeBatch(db); snap.docs.slice(i, i + 400).forEach(d => bt.delete(d.ref)); await bt.commit(); }
-  }
+  // the list itself goes first: everyone else's app sees sharing has ended and stops syncing (keeping their copy)
+  // before the words are cleared from the cloud
+  const docs = [];
+  for (const kind of ['items', 'combos']) (await F.getDocs(F.collection(ref, kind))).docs.forEach(d => docs.push(d.ref));
   await F.deleteDoc(ref);
+  await new Promise(r => setTimeout(r, 1500));
+  for (let i = 0; i < docs.length; i += 400){ const bt = F.writeBatch(db); docs.slice(i, i + 400).forEach(d => bt.delete(d)); await bt.commit(); }
   delete l.shared; saveLists();
 }
 // Opening a share link: preview, then add it to this device's lists
@@ -2700,7 +2727,7 @@ function normList(x){
   if (!x || typeof x !== 'object' || !Array.isArray(x.items)) return null;
   const l = {id: String(x.id || uid()), name: String(x.name || 'Imported list'), type: x.type === 'compare' ? 'compare' : 'simple', created: x.created || new Date().toISOString(),
     items: x.items.filter(i => i && i.word).map(i => ({id:String(i.id||uid()), word:String(i.word), lang:String(i.lang||'en'), langName:String(i.langName||langName(i.lang)), tr:String(i.tr||''), respell:String(i.respell||''), ipa:String(i.ipa||''), meaning:String(i.meaning||''), en:i.en?String(i.en):undefined, autoTr:i.autoTr?String(i.autoTr):undefined, trTried:!!i.trTried, xlitTried:!!i.xlitTried, trSrc:['entry','xlit'].includes(i.trSrc)?i.trSrc:'', source:['typed','datamuse','wikidata'].includes(i.source)?i.source:'wiktionary', nm: normNm(i.nm), fav: i.fav ? true : undefined, ord: Number.isFinite(i.ord) ? i.ord : undefined, url: /^https:\/\//.test(i.url||'') ? i.url : '', saved:i.saved||new Date().toISOString()})),
-    combos: Array.isArray(x.combos) ? x.combos.filter(c => c && Array.isArray(c.slots)).map(c => ({id:String(c.id||uid()), name:String(c.name||'Combination'), n:[2,3,4].includes(c.n)?c.n:2, slots:c.slots.slice(0,4).map(s=>s?String(s):null), saved:c.saved||new Date().toISOString()})) : []};
+    combos: Array.isArray(x.combos) ? x.combos.filter(c => c && Array.isArray(c.slots)).map(c => ({id:String(c.id||uid()), name:String(c.name||'Combination'), n:[2,3,4].includes(c.n)?c.n:2, slots:c.slots.slice(0,4).map(s=>s?String(s):null), saved:c.saved||new Date().toISOString(), fav: c.fav ? true : undefined})) : []};
   if (l.type === 'compare') l.boxes = x.boxes && Array.isArray(x.boxes.slots) ? {n:[2,3,4].includes(x.boxes.n)?x.boxes.n:2, slots:x.boxes.slots.slice(0,4), active:null, view:x.boxes.view==='details'?'details':'simple'} : {n:2, slots:[null,null,null,null], active:0};
   return l;
 }
