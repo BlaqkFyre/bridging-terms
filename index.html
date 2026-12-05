@@ -185,7 +185,16 @@ body[data-sec="settings"]{--teal:var(--s-settings);--tealbg:var(--s-settings-bg)
 .ncard .nm small{font-family:var(--font-body);font-size:.82rem;color:var(--muted);font-weight:400}
 .ncard .ml{font-size:.9rem;color:var(--muted)}
 .ncard .ml b{color:var(--ink);font-weight:600}
-.ncard .side{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:none}
+.ncard .side{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.ncard .side .star{width:44px;height:40px}
+.ncard.fav{border-color:var(--teal)}
+.ncard .chipsrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:2px}
+.ncard .loc{font-size:.78rem;color:var(--muted)}
+.ncard .main .item{border:0;padding:0}
+.drag{width:30px;height:44px;flex:none;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none;font-size:1rem;letter-spacing:-2px;padding:0;margin-left:-8px}
+.drag:active{cursor:grabbing}
+.ncard.dragging{box-shadow:var(--shadow);border-color:var(--teal);position:relative;z-index:3}
+.chip[aria-pressed="true"]{background:var(--tealbg);border-color:var(--teal);font-weight:600}
 .fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(86px + env(safe-area-inset-bottom));height:54px;padding:0 20px 0 16px;border-radius:27px;background:var(--teal);color:var(--teal-ink);font-weight:700;display:flex;align-items:center;gap:8px;text-decoration:none;box-shadow:var(--shadow);z-index:15;border:0;cursor:pointer}
 .fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
 .setcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:12px 0}
@@ -435,7 +444,7 @@ h2.page{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:
 
 <script>
 'use strict';
-const APP_VERSION = '1.16.0';
+const APP_VERSION = '1.17.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -1533,7 +1542,7 @@ function factsTilesHTML(st){
   return `<dl class="tiles">
     <div class="tile"><dt>Transliteration</dt><dd>${st.tr ? esc(st.tr) : '—'}</dd></div>
     <div class="tile"><dt>Origin</dt><dd>${st.o ? esc(st.o) : '—'}</dd></div>
-    <div class="tile"><dt>Locale</dt><dd>${st.loc ? esc(st.loc) : '—'}</dd></div>
+    <div class="tile"><dt>Locale</dt><dd>${st.loc ? esc(shortLoc(st.loc)) : '—'}</dd></div>
     <div class="tile"><dt>Original spelling</dt><dd${sl ? langAttr(sl) : ''} style="text-align:left">${st.sp ? esc(st.sp) : '—'}</dd></div>
   </dl>`;
 }
@@ -1995,16 +2004,84 @@ function renderLists(){
   $('#exBtn').onclick = exportData;
   $('#imBtn').onclick = () => $('#importFile').click();
 }
-// A saved name, shown like the name card: name, transliteration, meanings (most likely bold, then ✎ notes), origin mark
+// Locales stay short (2-3 words): "Lucania (southern Italy)" -> "Lucania, Italy"; also tidies names saved before v1.17
+function shortLoc(loc){
+  if (!loc) return '';
+  const m = String(loc).match(/^(.*?)\s*\((.*)\)\s*$/);
+  if (!m) return loc;
+  const sev = m[2].match(/several places in (.+)/i);
+  if (sev) return sev[1];
+  const last = m[2].split(/,\s*/).pop().replace(/^(southern|northern|eastern|western|near)\s+/i, '');
+  return `${m[1]}, ${last}`;
+}
+// A saved name in a list: drag handle, the name card, favourite star
 function ncardHTML(it, opts = {}){
   const nm = it.nm || {};
+  const name = dwText(it);
+  const handle = opts.drag ? `<button type="button" class="drag" data-drag="${it.id}" aria-label="Move ${esc(name)} (or use the up and down arrow keys)">⋮⋮</button>` : '';
+  const star = opts.fav ? `<button type="button" class="star" data-fav="${it.id}" aria-pressed="${!!it.fav}" aria-label="${it.fav ? 'Remove ' + esc(name) + ' from favourites' : 'Add ' + esc(name) + ' to favourites'}">${it.fav ? '★' : '☆'}</button>` : '';
+  const rm = opts.remove ? `<button class="rm" data-rm="${it.id}" aria-label="Remove ${esc(it.word)}">Remove</button>` : '';
+  if (!isNameItem(it)) return `<div class="ncard" data-row="${it.id}">${handle}<div class="main">${itemHTML(it)}</div><div class="side">${star}${rm}</div></div>`;
   const sl = nm.sp ? spLangOf(nm.sp) : '';
   const sub = [nm.tr && esc(nm.tr), nm.sp && `<span${sl ? langAttr(sl) : ''}>${esc(nm.sp)}</span>`].filter(Boolean).join(' · ');
   const base = nm.m && nm.m.length ? nm.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : esc((it.meaning || '').replace(/\s*\([A-Z]{3}\)\s*$/, ''));
-  return `<div class="ncard"><div class="main">
-      <span class="nm">${esc(dwText(it))}${sub ? ` <small>${sub}</small>` : ''}</span>
-      <span class="ml">${withNotesHTML(base, nm.u)}${nm.loc ? ` <span class="small">· ${esc(nm.loc)}</span>` : ''}</span></div>
-    <div class="side">${originMarkHTML(nm.o)}${opts.remove ? `<button class="rm" data-rm="${it.id}" aria-label="Remove ${esc(it.word)}">Remove</button>` : ''}</div></div>`;
+  return `<div class="ncard${it.fav ? ' fav' : ''}" data-row="${it.id}">${handle}<div class="main">
+      <span class="nm">${esc(name)}${sub ? ` <small>${sub}</small>` : ''}</span>
+      <span class="ml">${withNotesHTML(base, nm.u)}</span>
+      <span class="chipsrow">${originMarkHTML(nm.o)}${nm.loc ? `<span class="loc">${esc(shortLoc(nm.loc))}</span>` : ''}</span></div>
+    <div class="side">${star}${rm}</div></div>`;
+}
+// Filters for a list: favourites, girl / boy, origin family
+const FAM_NAME = {heb:'Hebrew', grk:'Greek', lat:'Latin', eng:'English', ger:'Germanic', cel:'Celtic', asi:'Asian', oth:'Other'};
+const famOf = o => o ? ((OM_FAM.find(([re]) => re.test(o)) || [0, 'oth'])[1] || 'oth') : 'oth';
+const itemGender = it => { const k = (it.nm && it.nm.k) || []; return {girl: k.includes('f') || k.includes('u'), boy: k.includes('m') || k.includes('u')}; };
+const listFilter = {};
+// Drag a name by its handle to a new place (touch, mouse or pen); arrow keys on the handle move it one place
+function wireReorder(l, box){
+  box.querySelectorAll('[data-drag]').forEach(h => {
+    h.addEventListener('pointerdown', e => {
+      if (e.button > 0) return;
+      e.preventDefault();
+      const row = h.closest('[data-row]');
+      h.setPointerCapture(e.pointerId);
+      row.classList.add('dragging');
+      let scroller = null;
+      const move = ev => {
+        const y = ev.clientY;
+        const before = [...box.querySelectorAll('[data-row]')].filter(r => r !== row).find(r => { const b = r.getBoundingClientRect(); return y < b.top + b.height / 2; });
+        if (before){ if (row.nextElementSibling !== before) box.insertBefore(row, before); } else if (box.lastElementChild !== row) box.appendChild(row);
+        clearInterval(scroller);
+        if (y < 90) scroller = setInterval(() => window.scrollBy(0, -10), 16);
+        else if (y > innerHeight - 170) scroller = setInterval(() => window.scrollBy(0, 10), 16);
+      };
+      const up = () => {
+        clearInterval(scroller);
+        h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+        row.classList.remove('dragging');
+        if (applyOrder(l, [...box.querySelectorAll('[data-row]')].map(r => r.dataset.row))) toast('Order saved');
+      };
+      h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+    });
+    h.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      const ids = l.items.map(x => x.id), a = ids.indexOf(h.dataset.drag), b = a + (e.key === 'ArrowUp' ? -1 : 1);
+      if (b < 0 || b >= ids.length) return;
+      [ids[a], ids[b]] = [ids[b], ids[a]];
+      applyOrder(l, ids); render();
+      setTimeout(() => { const nh = document.querySelector(`[data-drag="${h.dataset.drag}"]`); if (nh) nh.focus(); }, 30);
+    });
+  });
+}
+function applyOrder(l, ids){
+  const byId = new Map(l.items.map(x => [x.id, x]));
+  const next = ids.map(id => byId.get(id)).filter(Boolean);
+  l.items.forEach(x => { if (!ids.includes(x.id)) next.push(x); });
+  if (next.every((x, k) => l.items[k] === x)) return false;
+  l.items = next;
+  l.items.forEach((x, k) => { x.ord = k; });   // the order travels with the names (export, import, shared lists)
+  saveLists();
+  return true;
 }
 const isNameItem = it => it.lang === 'en' && !!(it.nm && (it.nm.m || it.nm.o || it.nm.u));
 function itemHTML(it, opts={}){
@@ -2032,8 +2109,17 @@ function renderList(id){
     <div class="seg" role="tablist" aria-label="View" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(t => `<button role="tab" data-ltab="${t}" aria-pressed="${t===tab}" aria-selected="${t===tab}">${{names:'Names', combos:'Combos', table:'Table'}[t]}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'names'){
-    body = l.items.length ? l.items.map(it => isNameItem(it) ? ncardHTML(it, {remove: true}) : `<div class="ncard" style="display:block">${itemHTML(it, {remove: true})}</div>`).join('')
-      : '<p class="empty">Nothing saved yet. Search for a name and tap ☆.</p>';
+    const f = listFilter[l.id] || (listFilter[l.id] = {fav: false, g: '', o: ''});
+    const favN = l.items.filter(x => x.fav).length;
+    const fams = [...new Set(l.items.filter(isNameItem).map(x => famOf(x.nm.o)))];
+    const hasG = l.items.some(x => x.nm && x.nm.k && x.nm.k.length);
+    const shown = l.items.filter(x => (!f.fav || x.fav) && (!f.g || itemGender(x)[f.g]) && (!f.o || (isNameItem(x) && famOf(x.nm.o) === f.o)));
+    const filtered = !!(f.fav || f.g || f.o);
+    const chip = (attr, label, on) => `<button type="button" class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
+    body = !l.items.length ? '<p class="empty">Nothing saved yet. Search for a name and tap ☆.</p>'
+      : `<div class="chips" role="group" aria-label="Show">${chip('data-fclear', `All ${l.items.length}`, !filtered)}${chip('data-ffav', `★ Favourites ${favN}`, f.fav)}${hasG ? chip('data-fg="girl"', 'Girl', f.g === 'girl') + chip('data-fg="boy"', 'Boy', f.g === 'boy') : ''}${fams.length > 1 ? fams.map(k => chip(`data-fo="${k}"`, FAM_NAME[k], f.o === k)).join('') : ''}</div>
+        ${filtered ? `<p class="small muted" style="margin:0">${shown.length} of ${l.items.length} shown · clear the filter to change the order</p>` : (l.items.length > 1 ? '<p class="small muted" style="margin:0">Drag ⋮⋮ to change the order</p>' : '')}
+        <div id="nrows">${shown.map(it => ncardHTML(it, {remove: true, fav: true, drag: !filtered && l.items.length > 1})).join('') || '<p class="empty">No names match.</p>'}</div>`;
   } else if (tab === 'combos'){
     body = compareHTML(l, {tabbed: true});
   } else {
@@ -2045,6 +2131,16 @@ function renderList(id){
   }
   v.innerHTML = head + body + `<button type="button" class="fab" id="addName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a name</button><div style="height:70px"></div>`;
   v.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { listTab[l.id] = b.dataset.ltab; render(); });
+  if (tab === 'names'){
+    const f = listFilter[l.id];
+    const set = ch => { Object.assign(f, ch); render(); };
+    v.querySelectorAll('[data-fclear]').forEach(b => b.onclick = () => set({fav: false, g: '', o: ''}));
+    v.querySelectorAll('[data-ffav]').forEach(b => b.onclick = () => set({fav: !f.fav}));
+    v.querySelectorAll('[data-fg]').forEach(b => b.onclick = () => set({g: f.g === b.dataset.fg ? '' : b.dataset.fg}));
+    v.querySelectorAll('[data-fo]').forEach(b => b.onclick = () => set({o: f.o === b.dataset.fo ? '' : b.dataset.fo}));
+    v.querySelectorAll('[data-fav]').forEach(b => b.onclick = () => { const it = l.items.find(x => x.id === b.dataset.fav); if (!it) return; if (it.fav) delete it.fav; else it.fav = true; saveLists(); render(); });
+    if ($('#nrows')) wireReorder(l, $('#nrows'));
+  }
   $('#shBtn').onclick = () => shareSheet(l);
   $('#exBtn2').onclick = () => shareSheet(l);
   if ($('#csvBtn2')) $('#csvBtn2').onclick = () => shareCSV(l, false);
@@ -2317,7 +2413,7 @@ function exportRow(it){
     name: dwText(it),
     tr: nm.tr || (nonLatin ? cap((it.tr || it.autoTr || '').split(/\s*[,;\/]\s*/)[0]) : ''),
     origin: nm.o || (it.lang !== 'en' ? (L[it.lang] ? langName(it.lang) : (it.langName || it.lang)) : ''),
-    meanings, notes: cleanNotes(nm.u), loc: nm.loc || '',
+    meanings, notes: cleanNotes(nm.u), loc: shortLoc(nm.loc || ''),
     sp: nm.sp || (nonLatin ? it.word : ''),
     spLang: nm.sp ? spLangOf(nm.sp) : (nonLatin ? it.lang : ''),
   };
@@ -2492,7 +2588,11 @@ async function listenShared(l){
       b[kind].set(id, j);
     });
     if (!b.got[kind]){ b.got[kind] = true; ready(); }
-    if (changed){ if (l.type === 'compare') ensureBoxes(l); sharedChanged(l); }
+    if (changed){
+      if (kind === 'items' && l.items.some(x => Number.isFinite(x.ord))) l.items.sort((a, b) => (Number.isFinite(a.ord) ? a.ord : 1e9) - (Number.isFinite(b.ord) ? b.ord : 1e9));
+      if (l.type === 'compare') ensureBoxes(l);
+      sharedChanged(l);
+    }
   }, () => {});
   shUnsub[l.id] = [uMeta, sub('items'), sub('combos')];
 }
@@ -2599,7 +2699,7 @@ function normNm(n){
 function normList(x){
   if (!x || typeof x !== 'object' || !Array.isArray(x.items)) return null;
   const l = {id: String(x.id || uid()), name: String(x.name || 'Imported list'), type: x.type === 'compare' ? 'compare' : 'simple', created: x.created || new Date().toISOString(),
-    items: x.items.filter(i => i && i.word).map(i => ({id:String(i.id||uid()), word:String(i.word), lang:String(i.lang||'en'), langName:String(i.langName||langName(i.lang)), tr:String(i.tr||''), respell:String(i.respell||''), ipa:String(i.ipa||''), meaning:String(i.meaning||''), en:i.en?String(i.en):undefined, autoTr:i.autoTr?String(i.autoTr):undefined, trTried:!!i.trTried, xlitTried:!!i.xlitTried, trSrc:['entry','xlit'].includes(i.trSrc)?i.trSrc:'', source:['typed','datamuse','wikidata'].includes(i.source)?i.source:'wiktionary', nm: normNm(i.nm), url: /^https:\/\//.test(i.url||'') ? i.url : '', saved:i.saved||new Date().toISOString()})),
+    items: x.items.filter(i => i && i.word).map(i => ({id:String(i.id||uid()), word:String(i.word), lang:String(i.lang||'en'), langName:String(i.langName||langName(i.lang)), tr:String(i.tr||''), respell:String(i.respell||''), ipa:String(i.ipa||''), meaning:String(i.meaning||''), en:i.en?String(i.en):undefined, autoTr:i.autoTr?String(i.autoTr):undefined, trTried:!!i.trTried, xlitTried:!!i.xlitTried, trSrc:['entry','xlit'].includes(i.trSrc)?i.trSrc:'', source:['typed','datamuse','wikidata'].includes(i.source)?i.source:'wiktionary', nm: normNm(i.nm), fav: i.fav ? true : undefined, ord: Number.isFinite(i.ord) ? i.ord : undefined, url: /^https:\/\//.test(i.url||'') ? i.url : '', saved:i.saved||new Date().toISOString()})),
     combos: Array.isArray(x.combos) ? x.combos.filter(c => c && Array.isArray(c.slots)).map(c => ({id:String(c.id||uid()), name:String(c.name||'Combination'), n:[2,3,4].includes(c.n)?c.n:2, slots:c.slots.slice(0,4).map(s=>s?String(s):null), saved:c.saved||new Date().toISOString()})) : []};
   if (l.type === 'compare') l.boxes = x.boxes && Array.isArray(x.boxes.slots) ? {n:[2,3,4].includes(x.boxes.n)?x.boxes.n:2, slots:x.boxes.slots.slice(0,4), active:null, view:x.boxes.view==='details'?'details':'simple'} : {n:2, slots:[null,null,null,null], active:0};
   return l;

@@ -105,8 +105,13 @@
 - [x] Origin marks: coloured dot + language name (Hebrew/Semitic, Greek, Latin & Romance, English, Germanic, Celtic, Asian, other)
 - [x] Notes: shown with just ✎ (no site), and each note can be edited or removed
 
+## Done (v1.17.0, 5 Dec 2026)
+- [x] Favourites: ☆/★ on each name in a list (favourites get a coloured border)
+- [x] Filter chips in a list's Names tab: All · ★ Favourites · Girl · Boy · origin family (Hebrew, Greek, Latin, English, Germanic, Celtic…), with "x of y shown"
+- [x] Drag ⋮⋮ to reorder names (touch, mouse or pen; arrow keys on the handle too); the order is saved, used by the table/export and kept in imports and shared lists
+- [x] Locale kept short (2–3 words): "Lucania, Italy", "England", "Islay, Scotland" — in checked names, the stored names, and older saved names
+
 ## Next (names & lists)
-- [ ] Later (from idea B): favourites ★ and filters (girl / boy / origin) in lists; drag to reorder
 - [ ] Live shared lists: one list both people see and edit, changes appear for both (needs a free cloud database — see notes in chat, Dec 2026)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time

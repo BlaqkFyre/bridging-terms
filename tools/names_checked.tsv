@@ -1,6 +1,6 @@
 # Hand-checked short meanings — these always win over the automatic ones.
 # Columns (tab-separated): name, kinds (m f u s), transliteration, origin, meanings (most likely first; separated by ;), locale, original spelling
-# Rules: each meaning a word or one short phrase; up to 3; most likely/certain first; place-of-origin goes in locale, meaning then starts "place name".
+# Rules: each meaning a word or one short phrase; up to 3; most likely/certain first; place-of-origin goes in locale (2-3 words, e.g. "Lucania, Italy"), meaning then starts "place name".
 # Checked against Wiktionary (CC BY-SA), STEPBible lexicons (CC BY) and Behind the Name; where sources disagree the weaker reading is marked (popular) / (uncertain).
 Aaron	m	Aharon	Hebrew	unknown, perhaps Egyptian; high mountain (popular)		אַהֲרֹן
 Abigail	f	Avigayil	Hebrew	my father is joy		אֲבִיגַיִל
@@ -25,14 +25,14 @@ Aria	f		Italian	air; melody		aria
 Arjun	m	Arjuna	Sanskrit	bright; shining white		अर्जुन
 Arthur	m		Welsh	unknown; bear (uncertain)		Arthur
 Asher	m	Asher	Hebrew	happy; blessed		אָשֵׁר
-Ashley	u,s		Old English	ash-tree clearing	Ashley (several places in England)	æsc + lēah
+Ashley	u,s		Old English	ash-tree clearing	England	æsc + lēah
 Aurora	f		Latin	dawn		aurora
 Ava	f		Germanic	unknown; bird (popular)		Aveza
 Benjamin	m	Binyamin	Hebrew	son of the right hand; son of the south		בִּנְיָמִין
-Bethany	f	Beit Anya	Hebrew	place name; house of figs (uncertain)	Bethany (near Jerusalem)	בֵּית עַנְיָה
-Bradley	m,s		Old English	broad clearing	Bradley (several places in England)	brād + lēah
+Bethany	f	Beit Anya	Hebrew	place name; house of figs (uncertain)	near Jerusalem	בֵּית עַנְיָה
+Bradley	m,s		Old English	broad clearing	England	brād + lēah
 Brian	m		Irish	high; noble (uncertain)		Brian
-Brooklyn	f		Dutch	place name; broken land	Brooklyn (New York)	Breukelen
+Brooklyn	f		Dutch	place name; broken land	New York	Breukelen
 Brown	s		English	brown-haired		brūn
 Caleb	m	Kalev	Hebrew	dog; whole-hearted (popular)		כָּלֵב
 Catherine	f	Aikaterine	Greek	unknown; pure (popular)		Αἰκατερίνη
@@ -82,7 +82,7 @@ Hall	s		English	worked at the hall		heall
 Hannah	f	Channah	Hebrew	grace; favour		חַנָּה
 Harper	f,s		English	harp player		hearpere
 Harry	m		Germanic	ruler of the home (from Henry)		Heimirich
-Hayley	f		Old English	hay clearing	Hailey (Oxfordshire, England)	hēg + lēah
+Hayley	f		Old English	hay clearing	Oxfordshire	hēg + lēah
 Hazel	f		English	hazel tree		hæsel
 Helen	f	Helene	Greek	torch; bright (uncertain)		Ἑλένη
 Henry	m		Germanic	ruler of the home		Heimirich
@@ -95,7 +95,7 @@ Ibrahim	m	Ibrahim	Arabic	father of many (from Abraham)		إبراهيم
 Isaac	m	Yitzchak	Hebrew	he will laugh		יִצְחָק
 Isabella	f	Elisheva	Hebrew	God is my oath (from Elizabeth)		אֱלִישֶׁבַע
 Isaiah	m	Yesha'yahu	Hebrew	Yahweh is salvation		יְשַׁעְיָהוּ
-Isla	f		Scottish Gaelic	place name; island (popular)	Islay (Scotland)	Ìle
+Isla	f		Scottish Gaelic	place name; island (popular)	Islay, Scotland	Ìle
 Jack	m		English	God is gracious (from John)		Jankin
 Jackson	m,s		English	son of Jack		Jackson
 Jacob	m	Ya'akov	Hebrew	held by the heel; supplanter; may God protect		יַעֲקֹב
@@ -123,19 +123,19 @@ Levi	m	Levi	Hebrew	joined; attached		לֵוִי
 Levy	s	Levi	Hebrew	joined (from Levi)		לֵוִי
 Liam	m		Irish	resolute protector (from William)		Uilliam
 Lily	f		English	lily (flower); pure (popular)		lilie
-Lincoln	m,s		English	place name; lake colony	Lincoln (England)	Lindum Colonia
-Logan	m,s		Scottish Gaelic	little hollow	Logan (Ayrshire, Scotland)	lagan
-Lorraine	f		French	place name	Lorraine (France)	Lorraine
-Lucas	m	Loukas	Greek	place name; light (popular)	Lucania (southern Italy)	Λουκᾶς
+Lincoln	m,s		English	place name; lake colony	England	Lindum Colonia
+Logan	m,s		Scottish Gaelic	little hollow	Ayrshire, Scotland	lagan
+Lorraine	f		French	place name	France	Lorraine
+Lucas	m	Loukas	Greek	place name; light (popular)	Lucania, Italy	Λουκᾶς
 Lucy	f		Latin	light		Lucia
-Luke	m	Loukas	Greek	place name; light (popular)	Lucania (southern Italy)	Λουκᾶς
+Luke	m	Loukas	Greek	place name; light (popular)	Lucania, Italy	Λουκᾶς
 Luna	f		Latin	moon		luna
-Lydia	f	Lydia	Greek	place name	Lydia (western Turkey)	Λυδία
+Lydia	f	Lydia	Greek	place name	western Turkey	Λυδία
 Madison	f,s		English	son of Maud		Madison
-Magdalene	f	Magdalene	Greek	place name; tower	Magdala (Galilee)	Μαγδαληνή
+Magdalene	f	Magdalene	Greek	place name; tower	Magdala, Galilee	Μαγδαληνή
 Margaret	f	Margarites	Greek	pearl		μαργαρίτης
 Mark	m		Latin	of Mars; warlike (popular)		Marcus
-Marley	u,s		Old English	boundary clearing; pleasant clearing	Marley (several places in England)	mære + lēah
+Marley	u,s		Old English	boundary clearing; pleasant clearing	England	mære + lēah
 Martin	m,s		Latin	of Mars; warlike		Martinus
 Mary	f	Miryam	Hebrew	beloved (uncertain); bitter; rebellious		מִרְיָם
 Mason	m,s		French	stonemason		maçon
@@ -165,7 +165,7 @@ Olivia	f		Latin	olive tree		oliva
 Omar	m	Umar	Arabic	long-lived; flourishing		عمر
 Oscar	m		Irish	deer friend; god spear (Old English)		os + cara
 Owen	m		Welsh	well-born; yew-born (uncertain)		Owain
-Paris	u		French	place name	Paris (France)	Paris
+Paris	u		French	place name	France	Paris
 Patrick	m		Latin	nobleman		Patricius
 Paul	m		Latin	small; humble		Paulus
 Penelope	f	Penelope	Greek	weaver; duck		Πηνελόπη
@@ -191,9 +191,9 @@ Sasha	u	Sasha	Russian	defender of people (from Alexander)		Саша
 Scarlett	f,s		English	scarlet cloth		scarlet
 Schmidt	s		German	smith		Schmidt
 Sean	m		Irish	God is gracious (from John)		Seán
-Sebastian	m	Sebastianos	Greek	place name; venerable	Sebaste (Asia Minor)	Σεβαστιανός
-Shannon	f		Irish	place name; old wise one	River Shannon (Ireland)	Sionainn
-Sharon	f	Sharon	Hebrew	place name; plain	Plain of Sharon (Israel)	שָׁרוֹן
+Sebastian	m	Sebastianos	Greek	place name; venerable	Sebaste, Turkey	Σεβαστιανός
+Shannon	f		Irish	place name; old wise one	River Shannon	Sionainn
+Sharon	f	Sharon	Hebrew	place name; plain	Israel	שָׁרוֹן
 Simon	m	Shim'on	Hebrew	he has heard		שִׁמְעוֹן
 Smith	s		Old English	metalworker; blacksmith		smiþ
 Sofia	f	Sophia	Greek	wisdom		Σοφία
