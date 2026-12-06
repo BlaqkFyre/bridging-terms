@@ -32,11 +32,11 @@ service cloud.firestore {
       // Words and saved combinations: one document each, so two people adding at once never clash
       match /{kind}/{docId} {
         function parentExists() { return exists(/databases/$(database)/documents/sharedLists/$(listId)); }
+        // ids are plain codes; links may only be plain https:// addresses (no javascript: or other tricks)
         function goodDoc(d) {
           return (kind == 'items' || kind == 'combos') && docId.matches('^[A-Za-z0-9_-]{1,40}$') && d.size() <= 30
             && (!('word' in d) || (d.word is string && d.word.size() <= 200))
             && (!('meaning' in d) || (d.meaning is string && d.meaning.size() <= 1000))
-            // links may only be plain https:// addresses (no javascript: or other tricks)
             && (!('url' in d) || (d.url is string && d.url.size() <= 500 && (d.url == '' || d.url.matches('^https://[^ "<>]+$'))));
         }
         allow read: if signedIn() && (kind == 'items' || kind == 'combos');
