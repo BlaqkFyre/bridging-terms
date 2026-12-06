@@ -245,6 +245,10 @@ span.tstar{cursor:default}
 @media print{ .ttable-wrap{overflow:visible;border-color:#888} .ttable{min-width:0;width:100%!important} .ttable col{width:20%!important} .ttable .tv{white-space:normal} .ttable tr{height:auto!important} .ttable thead{background:#eee!important;color:#000!important} .ttable tbody.alt{background:#f6f6f6!important} }
 .cbrow .star{width:40px;height:40px;margin-left:-8px}
 .cbrow.fav b{color:var(--teal)}
+.fabrow{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(86px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:center;z-index:15}
+.fabrow .fab{position:static}
+.fabtop{width:54px;height:54px;border-radius:27px;border:1px solid var(--line);background:var(--card);color:var(--teal);display:grid;place-items:center;box-shadow:var(--shadow);cursor:pointer;padding:0}
+.fabtop svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
 .fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(86px + env(safe-area-inset-bottom));height:54px;padding:0 20px 0 16px;border-radius:27px;background:var(--teal);color:var(--teal-ink);font-weight:700;display:flex;align-items:center;gap:8px;text-decoration:none;box-shadow:var(--shadow);z-index:15;border:0;cursor:pointer}
 .fab svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2.4;stroke-linecap:round}
 .setcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px 16px;margin:12px 0}
@@ -494,7 +498,7 @@ h2.page{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:
 
 <script>
 'use strict';
-const APP_VERSION = '1.19.0';
+const APP_VERSION = '1.19.1';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -1048,6 +1052,8 @@ const notePenHTML = (notes, name) => (notes && notes.length) ? `<span class="npe
 const notePenBtnHTML = (notes, name) => `<button type="button" class="npen${notes && notes.length ? ' on' : ''}" data-tnote="${esc(name)}" aria-label="${notes && notes.length ? 'Your notes for ' + esc(name) : 'Add a note for ' + esc(name)}">✎</button>`;
 const noteText = n => `✎ ${n.t}`;
 const withNotesHTML = (html, notes) => { const body = [html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · '); return body ? notePenHTML(notes) + body : ''; };
+// Inside something that is already tappable (a list card) the pencil is only a marker: buttons can't sit inside buttons
+const withNotesMarkHTML = (html, notes) => `<span class="npen${notes && notes.length ? ' on' : ''}" aria-hidden="true">✎</span>` + ([html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · ') || '<span class="muted">—</span>');
 const withNotesPenHTML = (html, notes, name) => notePenBtnHTML(notes, name) + ([html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · ') || '<span class="muted">—</span>');
 // The compact name record kept on saved list words (used by export and sharing)
 function nameRecord(ni){
@@ -1536,12 +1542,12 @@ function renderSearch(){
       <button type="button" data-smode="words" aria-pressed="${mode === 'words'}">Words</button>
     </div>`});
   v.innerHTML = `
-    <div class="chips" aria-label="Languages" style="margin-top:12px">
+    ${mode === 'names' ? `<div class="chips gshow" role="group" aria-label="Names to show" style="margin-top:12px"><span class="small muted" style="align-self:center">Show</span>${[['f','Girl'],['m','Boy'],['u','Unisex']].map(([k, lb]) => `<button class="chip" type="button" data-gshow="${k}" aria-pressed="${nameShow()[k]}">${nameShow()[k] ? '✓ ' : ''}${lb}</button>`).join('')}</div>` : ''}
+    <div class="chips" aria-label="Languages" style="margin-top:${mode === 'names' ? '0' : '12px'}">
       <button class="chip" id="fromBtn" type="button">From: <b>${esc(langName(settings.defaultLang))}</b> ▾</button>
       ${cmp.map(c => `<button class="chip on" type="button" data-rm="${c}" aria-label="Remove ${esc(langName(c))}">${esc(langName(c))} <span class="x" aria-hidden="true">✕</span></button>`).join('')}
       <button class="chip" type="button" id="addLang">+ Compare (${cmp.length}/${MAX_COMPARE})</button>
     </div>
-    ${mode === 'names' ? `<div class="chips" role="group" aria-label="Names to show" style="margin-top:0"><span class="small muted" style="align-self:center">Show</span>${[['f','Girl'],['m','Boy'],['u','Unisex']].map(([k, lb]) => `<button class="chip" type="button" data-gshow="${k}" aria-pressed="${nameShow()[k]}">${nameShow()[k] ? '✓ ' : ''}${lb}</button>`).join('')}</div>` : ''}
     <div id="results"></div>`;
   $('#sf').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(); if (q){ sugShown = false; doSearch(q); } });
   $('#q').addEventListener('input', onQueryInput);
@@ -1637,21 +1643,22 @@ function quickLook(e, ctx){
     sh.innerHTML = `<div class="qhandle" aria-hidden="true"></div>
       <h2 id="sheetTitle" class="qname">${esc(e.n)}</h2>
       <p class="small muted" style="margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${[e.tr && esc(e.tr), e.ipa && esc(e.ipa), e.sp && `<span${sl ? langAttr(sl) : ''}>${esc(e.sp)}</span>`, genderText(e.k)].filter(Boolean).join(' · ')} ${originMarkHTML(e.o)}${ctx ? ` <span>· in ${esc(ctx.list.name)}</span>` : ''}</p>
+      ${e.pos && e.pos.length ? `<div style="display:flex;gap:6px;flex-wrap:wrap;margin:0 0 8px">${posChipsHTML(e.pos)}</div>` : ''}
       <p style="font-size:1.2rem;line-height:1.35;margin:0 0 12px">${meaningLineHTML(e)}</p>
       ${factsTilesHTML(e)}
       <div class="btns" style="margin-top:12px"><button class="btn primary" data-open>Open full page</button>
         ${it ? `<button class="btn${it.fav ? ' choice on' : ''}" data-qfav aria-pressed="${!!it.fav}">${it.fav ? '★ Favourite' : '☆ Favourite'}</button>` : '<button class="btn" data-qsave>☆ Save to a list</button>'}
-        <button class="btn" data-qnote>✎ Note</button><button class="btn" data-qsites>Name websites ↗</button></div>
+        <button class="btn" data-qnote>✎ Note</button>${!it || isNameItem(it) || /^\p{Lu}/u.test(it.word || '') ? '<button class="btn" data-qsites>Name websites ↗</button>' : ''}${it && safeUrl(it.url) ? `<a class="btn" href="${esc(safeUrl(it.url))}" rel="noopener" style="text-decoration:none">Source ↗</a>` : ''}</div>
       <div class="qfoot">${it ? '<button class="btn danger" data-qrm>Remove from this list</button>' : '<span></span>'}<button class="btn" data-x>Close</button></div>`;
-    const back = () => quickLook(ctx ? Object.assign({}, e, it.nm || {}, {n: e.n}) : e, ctx);
+    const back = () => quickLook(ctx ? lookEntry(it) : e, ctx);
     sh.querySelector('[data-x]').onclick = closeSheet;
-    sh.querySelector('[data-open]').onclick = () => { closeSheet(); sugShown = false; if (ctx){ location.hash = 'search'; setTimeout(() => doSearch(it.word), 60); } else doSearch(e.n); };
+    sh.querySelector('[data-open]').onclick = () => { closeSheet(); sugShown = false; if (ctx){ if (L[it.lang] && it.lang !== settings.defaultLang && it.lang !== 'hbo'){ settings.defaultLang = it.lang; saveSettings(); } current = null; location.hash = 'search'; setTimeout(() => doSearch(it.word), 60); } else doSearch(e.n); };
     if (sh.querySelector('[data-qsave]')) sh.querySelector('[data-qsave]').onclick = () => saveSheet(itemFromStored(e), () => quickLook(e));
     if (sh.querySelector('[data-qfav]')) sh.querySelector('[data-qfav]').onclick = () => { if (it.fav) delete it.fav; else it.fav = true; saveLists(); render(); draw(sh); };
     if (sh.querySelector('[data-qrm]')) sh.querySelector('[data-qrm]').onclick = () => { removeItem(ctx.list, it.id); saveLists(); closeSheet(); render(); toast(`Removed “${e.n}”`); };
     sh.querySelector('[data-qnote]').onclick = () => noteSheet(e.n, () => { if (ctx) render(); back(); });
     const g = genderText(e.k);
-    sh.querySelector('[data-qsites]').onclick = () => popularNamesSheet({nameInfo: {name: e.n, kind: g === 'girl' ? 'female given name' : g === 'boy' ? 'male given name' : ''}, meanings: [], title: e.n}, back);
+    if (sh.querySelector('[data-qsites]')) sh.querySelector('[data-qsites]').onclick = () => popularNamesSheet({nameInfo: {name: e.n, kind: g === 'girl' ? 'female given name' : g === 'boy' ? 'male given name' : ''}, meanings: [], title: e.n}, back);
   };
   openSheet('', draw);
 }
@@ -2098,16 +2105,29 @@ function ncardHTML(it, opts = {}){
   const name = dwText(it);
   const handle = opts.drag ? `<button type="button" class="drag" data-drag="${esc(it.id)}" aria-label="Move ${esc(name)} (or use the up and down arrow keys)">⋮⋮</button>` : '';
   const star = opts.fav ? `<button type="button" class="star" data-fav="${esc(it.id)}" aria-pressed="${!!it.fav}" aria-label="${it.fav ? 'Remove ' + esc(name) + ' from favourites' : 'Add ' + esc(name) + ' to favourites'}">${it.fav ? '★' : '☆'}</button>` : '';
-  const rm = opts.remove && !isNameItem(it) ? `<button class="rm" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.word)}">Remove</button>` : '';
-  if (!isNameItem(it)) return `<div class="ncard" data-row="${esc(it.id)}">${handle}<div class="main">${itemHTML(it)}</div><div class="side">${star}${rm}</div></div>`;
-  const sl = nm.sp ? spLangOf(nm.sp) : '';
-  const sub = [nm.tr && esc(nm.tr), nm.sp && `<span${sl ? langAttr(sl) : ''}>${esc(nm.sp)}</span>`].filter(Boolean).join(' · ');
-  const base = nm.m && nm.m.length ? nm.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : esc((it.meaning || '').replace(/\s*\([A-Z]{3}\)\s*$/, ''));
+  const e = lookEntry(it);
+  const sl = e.sp ? spLangOf(e.sp) || (isNonLatin(it.word) ? it.lang : '') : '';
+  const sub = [e.tr && esc(e.tr), e.sp && `<span${sl ? langAttr(sl) : ''}>${esc(e.sp)}</span>`].filter(Boolean).join(' · ');
+  const base = e.m && e.m.length ? e.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : '';
   return `<div class="ncard${it.fav ? ' fav' : ''}" data-row="${esc(it.id)}">${handle}<button type="button" class="main look" data-look="${esc(it.id)}" aria-label="Quick look at ${esc(name)}">
       <span class="nm">${esc(name)}${sub ? ` <small>${sub}</small>` : ''}</span>
-      <span class="ml">${withNotesPenHTML(base, nm.u, name)}</span>
-      <span class="chipsrow">${originMarkHTML(nm.o)}${nm.loc ? `<span class="loc">${esc(shortLoc(nm.loc))}</span>` : ''}</span></button>
-    <div class="side">${star}${rm}</div></div>`;
+      <span class="ml">${withNotesMarkHTML(base, notesFor(it.word).length ? notesFor(it.word) : nm.u)}</span>
+      <span class="chipsrow">${originMarkHTML(e.o)}${it.pos && it.pos.length ? posChipsHTML(it.pos) : ''}${nm.loc ? `<span class="loc">${esc(shortLoc(nm.loc))}</span>` : ''}</span></button>
+    <div class="side">${star}</div></div>`;
+}
+// What the quick look and the card show for any saved item: a name's details, or a word's language, meaning and spelling
+function lookEntry(it){
+  const nm = it.nm || {};
+  const e = Object.assign({}, nm, {n: dwText(it)});
+  if (!e.m || !e.m.length){
+    const plain = (it.meaning || '').replace(/\s*\([A-Z]{3}\)\s*$/, '').split(' — ').filter((x, i, a) => a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).join(' — ');
+    if (plain) e.m = [plain];
+  }
+  if (!e.o && it.lang !== 'en') e.o = L[it.lang] ? langName(it.lang) : (it.langName || it.lang);
+  if (isNonLatin(it.word)){ if (!e.tr) e.tr = cap((it.tr || it.autoTr || '').split(/\s*[,;\/]\s*/)[0]); if (!e.sp) e.sp = it.word; }
+  if (!e.ipa && it.ipa) e.ipa = it.ipa;
+  if (it.pos && it.pos.length) e.pos = it.pos;
+  return e;
 }
 // Filters for a list: favourites, girl / boy, origin family
 const FAM_NAME = {heb:'Hebrew', grk:'Greek', lat:'Latin', eng:'English', ger:'Germanic', cel:'Celtic', asi:'Asian', oth:'Other'};
@@ -2223,12 +2243,12 @@ function renderList(id){
     body = `<div class="lv3 lv3row"><a class="btn" href="#print/${esc(l.id)}" style="text-decoration:none">Print / Save as PDF</a><button type="button" class="btn" id="csvBtn2">Spreadsheet (CSV)</button></div>`
       + (rows.length ? nameTableHTML(rows, {edit: true}) : '<p class="empty">Nothing saved yet.</p>');
   }
-  v.innerHTML = head + body + `<button type="button" class="fab" id="addName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a name</button><div style="height:70px"></div>`;
+  v.innerHTML = head + body + `<div class="fabrow"><button type="button" class="fab" id="addName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a name</button><button type="button" class="fabtop" id="toTop" aria-label="Back to the top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div><div style="height:70px"></div>`;
   v.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { listTab[l.id] = b.dataset.ltab; render(); });
   if (tab === 'table') fitTables(v);
   v.querySelectorAll('[data-tnote]').forEach(b => b.onclick = e => { e.stopPropagation(); noteSheet(b.dataset.tnote, () => render()); });
   if (tab === 'table') v.querySelectorAll('.tstar[data-fav]').forEach(b => b.onclick = () => { const it = l.items.find(x => x.id === b.dataset.fav); if (!it) return; if (it.fav) delete it.fav; else it.fav = true; saveLists(); render(); });
-  v.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { const it = l.items.find(x => x.id === b.dataset.look); if (it) quickLook(Object.assign({n: dwText(it)}, it.nm || {}), {list: l, item: it}); });
+  v.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { const it = l.items.find(x => x.id === b.dataset.look); if (it) quickLook(lookEntry(it), {list: l, item: it}); });
   v.querySelectorAll('[data-viewtog]').forEach(b => b.onclick = () => { l.boxes.view = l.boxes.view === 'details' ? 'simple' : 'details'; saveLists(); render(); });
   if (tab === 'names'){
     const f = listFilter[l.id];
@@ -2243,6 +2263,7 @@ function renderList(id){
   $('#shBtn').onclick = () => shareSheet(l);
   $('#exBtn2').onclick = () => shareSheet(l);
   if ($('#csvBtn2')) $('#csvBtn2').onclick = () => shareCSV(l, false);
+  $('#toTop').onclick = () => window.scrollTo({top: 0, behavior: 'smooth'});
   $('#addName').onclick = () => { location.hash = 'search'; setTimeout(() => { const q = $('#q'); if (q){ q.focus(); q.select(); } }, 50); };
   $('#moreBtn').onclick = () => openSheet(`<h2 id="sheetTitle">${esc(l.name)}</h2>
     <div class="btns"><button class="btn" data-rn>Rename</button><button class="btn danger" data-dl>Delete list</button></div>

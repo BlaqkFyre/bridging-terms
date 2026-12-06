@@ -136,6 +136,12 @@
 - [x] Names files are fetched with the app version, so phones get fresh data after each update
 - Found: the Internet Archive now redirects to a server that blocks other sites, so the old Yonge (1884) name book can't load (only used as a last-resort "old reading")
 
+## Done (v1.19.1, 6 Dec 2026)
+- [x] Every item in a list opens the quick look when tapped — names with or without stored details, words (with their word types) and other-language words; "Open full page" searches in the item's own language; saved words get a "Source ↗" button
+- [x] Fixed: in v1.19.0 the ✎ pencil inside list cards was a button inside the card's button, which broke the cards (and their quick look) for most names — the card pencil is now a marker (coloured / outlined); edit notes from the quick look
+- [x] ↑ Top button to the right of "+ Add a name" in lists
+- [x] Search: the Girl / Boy / Unisex row sits on its own row above the language boxes
+
 ## Next (names & lists)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time
