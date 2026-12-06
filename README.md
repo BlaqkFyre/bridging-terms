@@ -4,7 +4,8 @@ A mobile-first word app: look up an English (or other) word, see its meaning and
 
 - Runs entirely in the browser — hosted on GitHub Pages, no server.
 - Lists are stored on each device; use **Export / Import** to move them between phone and PC.
-- **Share live**: a list can be shared by link (Share / Export → Share live). Everyone with the link sees and edits the same list; changes, favourites and order sync between devices, also after being offline. Uses Firebase Cloud Firestore (project `bridging-terms`) with anonymous sign-in; the security rules are in `firestore.rules` (paste into Firebase console → Firestore → Rules → Publish after any change). The Firebase web settings in `index.html` are public by design — access is controlled by the rules.
+- **Share live**: a list can be shared by link (Share / Export → Share live). Everyone with the link sees and edits the same list; changes, favourites and order sync between devices, also after being offline. Uses Firebase Cloud Firestore (project `bridging-terms`) with anonymous sign-in; the security rules are in `firestore.rules` (paste into Firebase console → Firestore → Rules → Publish after any change). The Firebase web settings in `index.html` are public by design — access is controlled by the rules, and the API key is restricted to this site (and localhost for testing).
+- **Security**: data from shared lists and imported files is untrusted — ids, links and text are checked in the app (`normItem` / `normCombo` / `normList`) and again by `firestore.rules`. Keep the two in step, and re-publish the rules in the console after any change.
 
 ## Data & licence
 Definitions, etymologies, translations, transliterations and IPA come from [English Wiktionary](https://en.wiktionary.org/), licensed [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Easy-read respellings (e.g. *sha-LOHM*) are machine-generated from Wiktionary's transliteration and are marked **auto** in the app.

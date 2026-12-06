@@ -447,7 +447,7 @@ h2.page{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:
 
 <script>
 'use strict';
-const APP_VERSION = '1.18.0';
+const APP_VERSION = '1.18.1';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -1416,7 +1416,7 @@ function saveSheet(item, onDone){
       <p class="small muted" style="margin:0 0 6px">${esc(langName(item.lang))}${item.tr ? ' · ' + esc(item.tr) : ''}</p>
       ${lists.length ? '' : '<p class="empty">No lists yet — create one below.</p>'}
       ${lists.map(l => `<label class="check"><span>${esc(l.name)} <span class="tag ${l.type==='compare'?'cmp':'plain'}">${l.type==='compare'?'Bridging':'Simple'}</span></span>
-        <input type="checkbox" data-id="${l.id}" ${inLists.has(l.id)?'checked':''}></label>`).join('')}
+        <input type="checkbox" data-id="${esc(l.id)}" ${inLists.has(l.id)?'checked':''}></label>`).join('')}
       <button class="btn" data-new style="width:100%;margin-top:8px">+ New list…</button>
       <div class="btns"><button class="btn" data-x>Cancel</button><button class="btn primary" data-ok>Save</button></div>`;
     sh.querySelector('[data-x]').onclick = closeSheet;
@@ -1999,7 +1999,7 @@ function renderLists(){
   setHeader({sec: 'lists'});
   const v = $('#view');
   v.innerHTML = `<div class="btns" style="margin-top:14px"><button class="btn primary" id="nlBtn">+ New list</button><button class="btn" id="exBtn">Export all</button><button class="btn" id="imBtn">Import</button></div>
-    ${lists.length ? lists.map(l => `<a class="lcard" href="#list/${l.id}"><span class="nm">${esc(l.name)}</span>
+    ${lists.length ? lists.map(l => `<a class="lcard" href="#list/${esc(l.id)}"><span class="nm">${esc(l.name)}</span>
       <span class="small muted" style="display:flex;gap:6px;align-items:center;flex:none">${l.shared ? '<span class="tag shared">Shared</span>' : ''}<span class="tag ${l.type==='compare'?'cmp':'plain'}">${l.type==='compare'?'Bridging':'Simple'}</span> ${l.items.length} ›</span></a>`).join('')
       : '<p class="empty">No lists yet. Create one, or tap ☆ on any name or word.</p>'}
     <p class="credit">Lists are stored on this device. Use Export / Import to move them between your phone and PC.</p>`;
@@ -2021,14 +2021,14 @@ function shortLoc(loc){
 function ncardHTML(it, opts = {}){
   const nm = it.nm || {};
   const name = dwText(it);
-  const handle = opts.drag ? `<button type="button" class="drag" data-drag="${it.id}" aria-label="Move ${esc(name)} (or use the up and down arrow keys)">⋮⋮</button>` : '';
-  const star = opts.fav ? `<button type="button" class="star" data-fav="${it.id}" aria-pressed="${!!it.fav}" aria-label="${it.fav ? 'Remove ' + esc(name) + ' from favourites' : 'Add ' + esc(name) + ' to favourites'}">${it.fav ? '★' : '☆'}</button>` : '';
-  const rm = opts.remove ? `<button class="rm" data-rm="${it.id}" aria-label="Remove ${esc(it.word)}">Remove</button>` : '';
-  if (!isNameItem(it)) return `<div class="ncard" data-row="${it.id}">${handle}<div class="main">${itemHTML(it)}</div><div class="side">${star}${rm}</div></div>`;
+  const handle = opts.drag ? `<button type="button" class="drag" data-drag="${esc(it.id)}" aria-label="Move ${esc(name)} (or use the up and down arrow keys)">⋮⋮</button>` : '';
+  const star = opts.fav ? `<button type="button" class="star" data-fav="${esc(it.id)}" aria-pressed="${!!it.fav}" aria-label="${it.fav ? 'Remove ' + esc(name) + ' from favourites' : 'Add ' + esc(name) + ' to favourites'}">${it.fav ? '★' : '☆'}</button>` : '';
+  const rm = opts.remove ? `<button class="rm" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.word)}">Remove</button>` : '';
+  if (!isNameItem(it)) return `<div class="ncard" data-row="${esc(it.id)}">${handle}<div class="main">${itemHTML(it)}</div><div class="side">${star}${rm}</div></div>`;
   const sl = nm.sp ? spLangOf(nm.sp) : '';
   const sub = [nm.tr && esc(nm.tr), nm.sp && `<span${sl ? langAttr(sl) : ''}>${esc(nm.sp)}</span>`].filter(Boolean).join(' · ');
   const base = nm.m && nm.m.length ? nm.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : esc((it.meaning || '').replace(/\s*\([A-Z]{3}\)\s*$/, ''));
-  return `<div class="ncard${it.fav ? ' fav' : ''}" data-row="${it.id}">${handle}<div class="main">
+  return `<div class="ncard${it.fav ? ' fav' : ''}" data-row="${esc(it.id)}">${handle}<div class="main">
       <span class="nm">${esc(name)}${sub ? ` <small>${sub}</small>` : ''}</span>
       <span class="ml">${withNotesHTML(base, nm.u)}</span>
       <span class="chipsrow">${originMarkHTML(nm.o)}${nm.loc ? `<span class="loc">${esc(shortLoc(nm.loc))}</span>` : ''}</span></div>
@@ -2094,8 +2094,8 @@ function itemHTML(it, opts={}){
     ${dwHTML(it)}${d.missing ? ' <span class="small muted">(no transliteration found)</span>' : ''}
     <div class="small">${say ? say + ' · ' : ''}${esc(L[it.lang] ? langName(it.lang) : (it.langName || it.lang))}${it.source==='typed' ? ' <span class="tag plain">typed</span>' : ''}</div>
     ${it.ipa ? `<div class="small muted">IPA: ${esc(it.ipa)}</div>` : ''}
-    <div class="small muted">${it.meaning ? esc(it.meaning) + ' · ' : ''}${it.nm && it.nm.u && it.nm.u.length ? withNotesHTML('', it.nm.u) + ' · ' : ''}saved ${esc(fmtDate(it.saved))}${it.url ? ` · <a href="${esc(it.url)}">source</a>` : ''}</div>
-  </div>${opts.remove ? `<button class="rm" data-rm="${it.id}" aria-label="Remove ${esc(it.word)}">Remove</button>` : ''}</div>`;
+    <div class="small muted">${it.meaning ? esc(it.meaning) + ' · ' : ''}${it.nm && it.nm.u && it.nm.u.length ? withNotesHTML('', it.nm.u) + ' · ' : ''}saved ${esc(fmtDate(it.saved))}${safeUrl(it.url) ? ` · <a href="${esc(safeUrl(it.url))}" rel="noopener">source</a>` : ''}</div>
+  </div>${opts.remove ? `<button class="rm" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.word)}">Remove</button>` : ''}</div>`;
 }
 const listTab = {};
 function renderList(id){
@@ -2246,7 +2246,7 @@ function compareHTML(l, opts = {}){
     ${typeIn}
     <div class="btns"><button class="btn" id="clrBtn" ${filled?'':'disabled'}>Clear boxes</button><button class="btn primary" id="cmbBtn" ${filled>=2?'':'disabled'}>Save combination</button></div>
     <p class="lbl">Words in this list — tap to lock into the next box</p>
-    ${l.items.length ? `<div class="chips">${l.items.map(it => `<button class="chip" data-pick="${it.id}" ${used.has(it.id)?'disabled':''}${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</button>`).join('')}</div>`
+    ${l.items.length ? `<div class="chips">${l.items.map(it => `<button class="chip" data-pick="${esc(it.id)}" ${used.has(it.id)?'disabled':''}${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</button>`).join('')}</div>`
       : '<p class="empty">No words yet — save words from Search into this list, or type one above.</p>'}
     <details class="pill"${opts.tabbed ? ' open' : ''}><summary><span>Saved combinations</span><span class="meta">${l.combos.length} ${ICON.chev}</span></summary><div class="body">
       ${(() => {
@@ -2254,8 +2254,8 @@ function compareHTML(l, opts = {}){
         const favN = l.combos.filter(c => c.fav).length, only = !!comboFavOnly[l.id];
         const shownC = l.combos.filter(c => !only || c.fav);
         return `<div class="chips" role="group" aria-label="Show combinations" style="margin-top:0"><button type="button" class="chip" data-cfilter="all" aria-pressed="${!only}">All ${l.combos.length}</button><button type="button" class="chip" data-cfilter="fav" aria-pressed="${only}">★ Favourites ${favN}</button></div>`
-          + (shownC.map(cb => `<div class="item cbrow${cb.fav ? ' fav' : ''}"><button type="button" class="star" data-cfav="${cb.id}" aria-pressed="${!!cb.fav}" aria-label="${cb.fav ? 'Remove ' + esc(cb.name) + ' from favourites' : 'Add ' + esc(cb.name) + ' to favourites'}">${cb.fav ? '★' : '☆'}</button><div class="main"><b>${esc(cb.name)}</b><div class="small muted">${cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it ? esc(dwText(it)) : '—'; }).join(' ')} · ${esc(fmtDate(cb.saved))}</div>${(() => { const ms = cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it && it.nm && it.nm.m ? it.nm.m[0] : ''; }).filter(Boolean); return ms.length ? `<div class="small muted">${esc(ms.join(' · '))}</div>` : ''; })()}</div>
-        <button class="rm" data-open="${cb.id}">Open</button><button class="rm" data-delc="${cb.id}" aria-label="Delete combination ${esc(cb.name)}">Delete</button></div>`).join('') || '<p class="muted small">No favourite combinations yet — tap ☆ on one.</p>');
+          + (shownC.map(cb => `<div class="item cbrow${cb.fav ? ' fav' : ''}"><button type="button" class="star" data-cfav="${esc(cb.id)}" aria-pressed="${!!cb.fav}" aria-label="${cb.fav ? 'Remove ' + esc(cb.name) + ' from favourites' : 'Add ' + esc(cb.name) + ' to favourites'}">${cb.fav ? '★' : '☆'}</button><div class="main"><b>${esc(cb.name)}</b><div class="small muted">${cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it ? esc(dwText(it)) : '—'; }).join(' ')} · ${esc(fmtDate(cb.saved))}</div>${(() => { const ms = cb.slots.slice(0,cb.n).map(id => { const it = item(id); return it && it.nm && it.nm.m ? it.nm.m[0] : ''; }).filter(Boolean); return ms.length ? `<div class="small muted">${esc(ms.join(' · '))}</div>` : ''; })()}</div>
+        <button class="rm" data-open="${esc(cb.id)}">Open</button><button class="rm" data-delc="${esc(cb.id)}" aria-label="Delete combination ${esc(cb.name)}">Delete</button></div>`).join('') || '<p class="muted small">No favourite combinations yet — tap ☆ on one.</p>');
       })()}
     </div></details>
     ${opts.tabbed ? '' : `<details class="pill"><summary><span>Manage words</span><span class="meta">${l.items.length} ${ICON.chev}</span></summary><div class="body">
@@ -2575,7 +2575,7 @@ async function listenShared(l){
   const uMeta = F.onSnapshot(ref, snap => {
     if (!snap.exists()){ if (!snap.metadata.fromCache) sharedGone(l); return; }
     const d = snap.data();
-    if (d.name && d.name !== l.name){ l.name = d.name; sharedChanged(l); }
+    if (d.name && capStr(d.name, 120) !== l.name){ l.name = capStr(d.name, 120); sharedChanged(l); }
     b.meta = stableJSON({name: l.name, type: l.type}); b.got.meta = true; ready();
   }, () => {});
   const sub = kind => F.onSnapshot(F.collection(ref, kind), async snap => {
@@ -2599,14 +2599,17 @@ async function listenShared(l){
     }
     snap.docChanges().forEach(c => {
       const id = c.doc.id;
+      if (!SAFE_ID.test(id)) return;   // not written by this app: ignore it
       if (c.type === 'removed'){
         if (arr().some(x => x.id === id)){ if (kind === 'items') removeItem(l, id); else l.combos = l.combos.filter(x => x.id !== id); changed = true; }
         b[kind].delete(id); return;
       }
       const d = c.doc.data(), j = stableJSON(d), cur = arr().find(x => x.id === id);
-      if (!cur){ arr().push(Object.assign({}, d, {id})); changed = true; }
+      const clean = kind === 'items' ? normItem(Object.assign({}, d, {id})) : normCombo(Object.assign({}, d, {id}));
+      if (!clean) return;
+      if (!cur){ arr().push(clean); changed = true; }
       else if (stableJSON(conv(cur)) !== j){
-        Object.keys(cur).forEach(k => { if (k !== 'id') delete cur[k]; }); Object.assign(cur, d, {id}); changed = true;
+        Object.keys(cur).forEach(k => { if (k !== 'id') delete cur[k]; }); Object.assign(cur, clean); changed = true;
         if (kind === 'items' && cur.lang === 'en'){ const k = nameKey(cur.word), u = cleanNotes(cur.nm && cur.nm.u); if (u.length) nameNotes[k] = u; else delete nameNotes[k]; store.set('notes', nameNotes); }
       }
       b[kind].set(id, j);
@@ -2668,7 +2671,7 @@ async function renderJoin(id){
     if (route().name !== 'shared') return;
     if (!meta.exists()){ v.innerHTML = '<p class="empty">This shared list no longer exists — sharing may have been ended.</p><div class="btns"><a class="btn" href="#lists">My lists</a></div>'; return; }
     const d = meta.data();
-    const words = items.docs.map(x => x.data()).sort((a, c) => (a.saved || '').localeCompare(c.saved || ''));
+    const words = items.docs.filter(x => SAFE_ID.test(x.id)).map(x => normItem(Object.assign({}, x.data(), {id: x.id}))).filter(Boolean).sort((a, c) => (a.saved || '').localeCompare(c.saved || ''));
     v.innerHTML = `<h2 class="page">Shared list</h2>
       <div class="pill static"><div class="item"><div class="main"><b style="font-size:1.15rem">${esc(d.name)}</b>
         <div class="small muted">${d.type === 'compare' ? 'Bridging' : 'Simple'} list · ${words.length} word${words.length === 1 ? '' : 's'}</div>
@@ -2676,7 +2679,7 @@ async function renderJoin(id){
       <p class="small muted">Adding it keeps it in step with everyone who has the link: words and combinations anyone adds or removes appear for all.</p>
       <div class="btns"><a class="btn" href="#lists">Not now</a><button class="btn primary" id="joinBtn">Add to my lists</button></div>`;
     $('#joinBtn').onclick = async () => {
-      const l = {id: uid(), name: d.name || 'Shared list', type: d.type === 'compare' ? 'compare' : 'simple', created: new Date().toISOString(), items: [], combos: [], shared: {id, owner: false, known: {items: [], combos: []}}};
+      const l = {id: uid(), name: capStr(d.name || 'Shared list', 120), type: d.type === 'compare' ? 'compare' : 'simple', created: new Date().toISOString(), items: [], combos: [], shared: {id, owner: false, known: {items: [], combos: []}}};
       if (l.type === 'compare') l.boxes = {n: 2, slots: [null, null, null, null], active: 0};
       lists.push(l); saveLists();
       await listenShared(l).catch(() => {});
@@ -2714,21 +2717,44 @@ $('#importFile').addEventListener('change', async e => {
     };
   });
 });
+/* ---------- Untrusted data ----------
+   Shared lists (other people's devices) and imported backup files can contain anything.
+   Every id, link and field is checked here before it is stored or shown:
+   ids may only use letters, digits, - and _; links must be plain https:// addresses; text is capped in length. */
+const SAFE_ID = /^[A-Za-z0-9_-]{1,40}$/;
+const safeId = v => SAFE_ID.test(String(v == null ? '' : v)) ? String(v) : '';
+const safeUrl = u => /^https:\/\/[^\s"'<>`]+$/i.test(String(u || '')) ? String(u) : '';
+const capStr = (v, max) => (v == null ? '' : String(v)).slice(0, max);
 function normNm(n){
   if (!n || typeof n !== 'object') return undefined;
   const r = {};
-  if (Array.isArray(n.m)) r.m = n.m.slice(0, 3).map(String);
-  if (Array.isArray(n.k)) r.k = n.k.slice(0, 4).map(String);
+  if (Array.isArray(n.m)) r.m = n.m.slice(0, 3).map(x => capStr(x, 200));
+  if (Array.isArray(n.k)) r.k = n.k.slice(0, 4).map(x => capStr(x, 2)).filter(x => /^[mfus]$/.test(x));
+  ['tr','o','loc','sp'].forEach(f => { if (n[f]) r[f] = capStr(n[f], 200); });
   const u = cleanNotes(n.u); if (u.length) r.u = u;
-  ['tr','o','loc','sp'].forEach(f => { if (n[f]) r[f] = String(n[f]); });
   return Object.keys(r).length ? r : undefined;
+}
+function normItem(i){
+  if (!i || typeof i !== 'object' || !i.word) return null;
+  const lang = /^[a-z]{2,3}$/.test(String(i.lang || '')) ? String(i.lang) : 'en';
+  return {id: safeId(i.id) || uid(), word: capStr(i.word, 200), lang, langName: capStr(i.langName || langName(lang), 60),
+    tr: capStr(i.tr, 200), respell: capStr(i.respell, 200), ipa: capStr(i.ipa, 200), meaning: capStr(i.meaning, 1000),
+    en: i.en ? capStr(i.en, 200) : undefined, autoTr: i.autoTr ? capStr(i.autoTr, 200) : undefined, trTried: !!i.trTried, xlitTried: !!i.xlitTried,
+    trSrc: ['entry','xlit'].includes(i.trSrc) ? i.trSrc : '', source: ['typed','datamuse','wikidata'].includes(i.source) ? i.source : 'wiktionary',
+    nm: normNm(i.nm), fav: i.fav ? true : undefined, ord: Number.isFinite(i.ord) ? i.ord : undefined, url: safeUrl(i.url),
+    saved: capStr(i.saved || new Date().toISOString(), 40)};
+}
+function normCombo(c){
+  if (!c || typeof c !== 'object' || !Array.isArray(c.slots)) return null;
+  return {id: safeId(c.id) || uid(), name: capStr(c.name || 'Combination', 120), n: [2,3,4].includes(c.n) ? c.n : 2,
+    slots: c.slots.slice(0, 4).map(x => safeId(x) || null), saved: capStr(c.saved || new Date().toISOString(), 40), fav: c.fav ? true : undefined};
 }
 function normList(x){
   if (!x || typeof x !== 'object' || !Array.isArray(x.items)) return null;
-  const l = {id: String(x.id || uid()), name: String(x.name || 'Imported list'), type: x.type === 'compare' ? 'compare' : 'simple', created: x.created || new Date().toISOString(),
-    items: x.items.filter(i => i && i.word).map(i => ({id:String(i.id||uid()), word:String(i.word), lang:String(i.lang||'en'), langName:String(i.langName||langName(i.lang)), tr:String(i.tr||''), respell:String(i.respell||''), ipa:String(i.ipa||''), meaning:String(i.meaning||''), en:i.en?String(i.en):undefined, autoTr:i.autoTr?String(i.autoTr):undefined, trTried:!!i.trTried, xlitTried:!!i.xlitTried, trSrc:['entry','xlit'].includes(i.trSrc)?i.trSrc:'', source:['typed','datamuse','wikidata'].includes(i.source)?i.source:'wiktionary', nm: normNm(i.nm), fav: i.fav ? true : undefined, ord: Number.isFinite(i.ord) ? i.ord : undefined, url: /^https:\/\//.test(i.url||'') ? i.url : '', saved:i.saved||new Date().toISOString()})),
-    combos: Array.isArray(x.combos) ? x.combos.filter(c => c && Array.isArray(c.slots)).map(c => ({id:String(c.id||uid()), name:String(c.name||'Combination'), n:[2,3,4].includes(c.n)?c.n:2, slots:c.slots.slice(0,4).map(s=>s?String(s):null), saved:c.saved||new Date().toISOString(), fav: c.fav ? true : undefined})) : []};
-  if (l.type === 'compare') l.boxes = x.boxes && Array.isArray(x.boxes.slots) ? {n:[2,3,4].includes(x.boxes.n)?x.boxes.n:2, slots:x.boxes.slots.slice(0,4), active:null, view:x.boxes.view==='details'?'details':'simple'} : {n:2, slots:[null,null,null,null], active:0};
+  const l = {id: safeId(x.id) || uid(), name: capStr(x.name || 'Imported list', 120), type: x.type === 'compare' ? 'compare' : 'simple', created: capStr(x.created || new Date().toISOString(), 40),
+    items: x.items.map(normItem).filter(Boolean),
+    combos: Array.isArray(x.combos) ? x.combos.map(normCombo).filter(Boolean) : []};
+  if (l.type === 'compare') l.boxes = x.boxes && Array.isArray(x.boxes.slots) ? {n:[2,3,4].includes(x.boxes.n)?x.boxes.n:2, slots:x.boxes.slots.slice(0,4).map(v => safeId(v) || null), active:null, view:x.boxes.view==='details'?'details':'simple'} : {n:2, slots:[null,null,null,null], active:0};
   return l;
 }
 

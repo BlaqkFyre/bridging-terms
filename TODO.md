@@ -117,6 +117,12 @@
 - [x] Tested between two separate browser windows: join by link; add / remove / rename / favourites / order sync both ways; both editing at once; one side offline then back (nothing lost); same order on every device (dragged order, then by when added); stop sharing on one device keeps that copy; end sharing for everyone deletes the cloud copy and everyone keeps theirs; old links say the list no longer exists; rules refuse browsing lists, bad link codes, wrong owner and words without a list
 - [x] Fixed: ending sharing used to empty the other person's copy (the list is now removed before its words, plus a safety check)
 
+## Done (v1.18.1, 6 Dec 2026) — security
+- [x] Shared lists and imported backup files are treated as untrusted: every id (letters, digits, - and _ only), link (plain https:// only) and text field is checked and capped before it is stored or shown; ids are also escaped when shown
+- [x] `firestore.rules`: list and word ids must be plain codes, links must be https:// — **re-published in the Firebase console** (Firestore → Rules) after this change
+- [x] Tested with hostile data written straight to the database and a hostile backup file: no code runs, no javascript: links, hostile text shows as plain words
+- [x] Firebase API key restricted to blaqkfyre.github.io and localhost:8765 (Google Cloud → Credentials); GitHub secret-scanning alert is a false positive (Firebase web keys are public by design)
+
 ## Next (names & lists)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time
