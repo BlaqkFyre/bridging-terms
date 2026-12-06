@@ -142,6 +142,11 @@
 - [x] ↑ Top button to the right of "+ Add a name" in lists
 - [x] Search: the Girl / Boy / Unisex row sits on its own row above the language boxes
 
+## Done (v1.20.0, 6 Dec 2026)
+- [x] Pop-up panels (quick look, notes, save…) slide up from just above the bottom tab bar, so Search / Lists / Settings stays visible; tapping a tab closes the panel
+- [x] Search: Words mode shows the dictionary meaning first (open), with "✓ Recognised English word" and its types (noun, verb…), then "Also a name" with the name card; Names mode keeps the name card first, followed by the same recognised-word line; words not in the dictionary say so ("— it is a name")
+- [x] Table: more room before the star; fills the full width when there's space (equal columns), otherwise equal columns sized to the longest entry and scrolls sideways; long meanings stop at 2 lines (full text on hover / long-press) so rows stay neat
+
 ## Next (names & lists)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time

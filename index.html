@@ -196,6 +196,10 @@ body[data-sec="settings"]{--teal:var(--s-settings);--tealbg:var(--s-settings-bg)
 .ncard.dragging{box-shadow:var(--shadow);border-color:var(--teal);position:relative;z-index:3}
 .chip[aria-pressed="true"]{background:var(--tealbg);border-color:var(--teal);font-weight:600}
 .cbrow{align-items:center}
+.recog{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 4px;font-size:.88rem;color:var(--muted)}
+.recog.ok{color:var(--ink)}
+.recog .rk{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;font-weight:700;font-size:.8rem;background:color-mix(in srgb,var(--muted) 18%,transparent)}
+.recog.ok .rk{background:var(--teal);color:var(--teal-ink)}
 /* list menus: level 1 actions (darker strip), level 2 views (square tabs), level 3 controls (below a dashed line) */
 .lv1{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:12px 0 0;border-radius:10px;background:color-mix(in srgb,var(--teal) 16%,var(--card));border-bottom:0}
 .lv1 button{min-height:40px;border:0;border-radius:7px;background:transparent;color:color-mix(in srgb,var(--teal) 70%,var(--ink));font-weight:700;font-size:.92rem;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
@@ -230,7 +234,9 @@ body[data-sec="settings"]{--teal:var(--s-settings);--tealbg:var(--s-settings-bg)
 .ttable tbody.alt{background:color-mix(in srgb,var(--teal) 5%,transparent)}
 .ttable tr.r1 td{padding-top:8px}
 .ttable tr.r2 td{padding-bottom:8px;color:var(--muted)}
-.ttable .tn{font-family:var(--font-display);font-size:.95rem;font-weight:600;color:var(--ink);padding-left:4px;padding-right:2px}
+.ttable .tn{font-family:var(--font-display);font-size:.95rem;font-weight:600;color:var(--ink);padding-left:12px;padding-right:4px}
+.ttable tr.r2 td:first-child,.ttable thead th:first-child{padding-left:12px}
+.ttable .tmc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 /* even rows: every cell is exactly 2 lines tall (longer text is cut with …) */
 .ttable .tv{display:inline-block;white-space:nowrap}
 .ttable td,.ttable th{vertical-align:middle}
@@ -462,9 +468,9 @@ nav.tabs a[aria-current="page"]{color:var(--teal);background:var(--tealbg);font-
 nav.tabs a[aria-current="page"] svg{stroke-width:2.4}
 
 /* sheet */
-.dim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:40;display:none}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--card);border-radius:22px 22px 0 0;box-shadow:var(--shadow);
-  max-height:86vh;overflow:auto;padding:16px 16px calc(18px + env(safe-area-inset-bottom));display:none;max-width:760px;margin:0 auto}
+.dim{position:fixed;left:0;right:0;top:0;bottom:var(--navh,0px);background:rgba(0,0,0,.4);z-index:40;display:none}
+.sheet{position:fixed;left:0;right:0;bottom:var(--navh,0px);z-index:41;background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.18);
+  max-height:calc(88vh - var(--navh,0px));overflow:auto;padding:16px 16px 18px;display:none;max-width:760px;margin:0 auto;border:1px solid var(--line);border-bottom:0}
 .sheet.show,.dim.show{display:block}
 .sheet h2{font-size:1.05rem;margin:0 0 8px}
 .check{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--line);cursor:pointer}
@@ -498,7 +504,7 @@ h2.page{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:
 
 <script>
 'use strict';
-const APP_VERSION = '1.19.1';
+const APP_VERSION = '1.20.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -1521,7 +1527,10 @@ function render(){
   else if (r.name === 'shared') renderJoin(r.id);
   else renderSettings();
 }
-window.addEventListener('hashchange', () => { render(); window.scrollTo(0,0); });
+window.addEventListener('hashchange', () => { if ($('#sheet').classList.contains('show')) closeSheet(); render(); window.scrollTo(0,0); });
+// Panels open just above the bottom tab bar, so you always see which part of the app you're in
+function setNavH(){ const n = document.querySelector('nav.tabs'); if (n) document.documentElement.style.setProperty('--navh', n.offsetHeight + 'px'); }
+setNavH(); window.addEventListener('resize', setNavH);
 
 /* ---------- Search view ---------- */
 let current = null;   // last lookup result
@@ -1537,7 +1546,7 @@ function renderSearch(){
         placeholder="${mode === 'names' ? 'Type a name or word…' : 'Type a word…'}" value="${esc(current ? current.word : '')}"${langAttr(settings.defaultLang)}>
       <button class="gobtn" type="submit" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
     </form>
-    <div class="modeseg" role="group" aria-label="Suggestions while typing">
+    <div class="modeseg" role="group" aria-label="Search for names or words">
       <button type="button" data-smode="names" aria-pressed="${mode === 'names'}">Names</button>
       <button type="button" data-smode="words" aria-pressed="${mode === 'words'}">Words</button>
     </div>`});
@@ -1769,18 +1778,26 @@ function renderResults(res){
   const cmp = settings.compare.filter(c => c !== code && L[c]);
   const isName = looksLikeName(res);
   const nameTitle = isName ? ((res.nameInfo && res.nameInfo.name) || (res.name && res.name.title) || cap(res.title || res.word)) : '';
+  // Words mode: the dictionary meaning comes first, and any name meaning follows. Names mode: the name card comes first.
+  const wordFirst = !isName || settings.searchMode === 'words';
+  // Is it a recognised word? (a dictionary entry other than just a name), and which types
+  const types = posTypes(res).filter(t => t !== 'proper noun');
+  const recognised = res.meanings.some(m => !/Proper noun/i.test(m.pos)) || (res.alt || []).length > 0;
+  const recogHTML = `<div class="recog ${recognised ? 'ok' : 'no'}">${recognised
+      ? `<span class="rk" aria-hidden="true">✓</span> Recognised ${esc(langName(code))} word${types.length ? ' · ' + posChipsHTML(types) : ''}`
+      : `<span class="rk" aria-hidden="true">–</span> Not found as a ${esc(langName(code))} dictionary word${isName ? ' — it is a name' : ''}`}</div>`;
+  const namePart = isName ? nameHeroHTML(res) + nameCardHTML(res, {more: true}) + `<button type="button" class="rowbtn" data-popnames>Popular meanings on name websites <span aria-hidden="true">↗</span></button>` : '';
   r.innerHTML = `
-    ${isName && res.cached ? '<p class="small muted" style="margin:10px 0 0">Saved on this device</p>' : ''}
-    ${isName ? nameHeroHTML(res) + nameCardHTML(res, {more: true}) + `<button type="button" class="rowbtn" data-popnames>Popular meanings on name websites <span aria-hidden="true">↗</span></button>`
-      : `<h2 class="word-h"${langAttr(code)}>${esc(res.title)}</h2>${posTypes(res).length ? `<div class="chipsrow" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0">${posChipsHTML(posTypes(res))}</div>` : (posList ? `<p class="small muted" style="margin:2px 0 0">${esc(posList)}</p>` : '')}`}
-    ${res.cached && !isName ? '<p class="small muted" style="margin:2px 0 0">Saved on this device</p>' : ''}
-    <details class="pill"><summary><span class="sumwrap"><span>${isName ? 'Dictionary meaning' : 'Meaning'}</span>${meaningSummary(res) ? `<span class="sumline">${meaningSummary(res)}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
+    ${res.cached ? '<p class="small muted" style="margin:10px 0 0">Saved on this device</p>' : ''}
+    ${wordFirst ? `<h2 class="word-h"${langAttr(code)}>${esc(res.title)}</h2>${recogHTML}` : namePart + recogHTML}
+    <details class="pill"${wordFirst && recognised ? ' open' : ''}><summary><span class="sumwrap"><span>${isName ? 'Dictionary meaning' : 'Meaning'}</span>${meaningSummary(res) ? `<span class="sumline">${meaningSummary(res)}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
       <div style="display:flex;justify-content:flex-end"><button class="savebtn" data-save="meaning">☆ Save</button></div>
       ${res.meanings.length ? res.meanings.map(m => `<div class="pos">${esc(m.pos)}</div><ol class="defs">${m.defs.map(d=>`<li>${esc(d)}</li>`).join('')}</ol>`).join('')
         + `<p class="small muted" style="margin:4px 0 0"><span class="tag">Wiktionary</span> <a href="${esc(res.url)}">Full entry ↗</a></p>`
         : (res.noWiktionary ? '<p class="muted small">No Wiktionary entry for this word.</p>' : '<p class="muted">No definitions found in the Wiktionary entry.</p>')}
       ${altBlock}${wdLine}
     </div></details>
+    ${wordFirst && isName ? `<p class="lbl" style="margin-top:14px">Also a name</p>${namePart}` : ''}
     <details class="pill"><summary><span>Word history</span><span class="meta">${ICON.chev}</span></summary><div class="body">
       ${res.etymology.length ? res.etymology.map(e=>`<p style="margin:0 0 8px">${esc(e)}</p>`).join('') + '<p class="small muted" style="margin:0"><span class="tag">Wiktionary</span></p>'
         : '<p class="muted">No etymology recorded for this word on Wiktionary.</p>'}
@@ -2563,7 +2580,7 @@ function nameTableHTML(rows, opts = {}){
     <thead><tr><th><span class="tv">Name</span></th><th colspan="4">Meaning</th></tr>
       <tr class="sub"><th title="Transliteration"><span class="tv">Translit.</span></th><th title="Pronunciation"><span class="tv">Pronounce</span></th><th title="Original spelling"><span class="tv">Original</span></th><th><span class="tv">Origin</span></th><th><span class="tv">Locale</span></th></tr></thead>
     ${rows.map((r, i) => `<tbody class="${i % 2 ? 'alt' : ''}">
-      <tr class="r1"><td class="tn"><span class="tv">${star(r)} ${esc(r.name)}</span></td><td colspan="4" class="tm">${opts.edit && r.id ? withNotesPenHTML(meaning(r), r.notes, r.name) : withNotesHTML(meaning(r), r.notes)}</td></tr>
+      <tr class="r1"><td class="tn"><span class="tv">${star(r)} ${esc(r.name)}</span></td><td colspan="4" class="tm"><div class="tmc" title="${esc((r.pos && r.pos.length ? r.pos.join(', ') + ': ' : '') + r.meanings.concat(r.notes.map(noteText)).join(' · '))}">${opts.edit && r.id ? withNotesPenHTML(meaning(r), r.notes, r.name) : withNotesHTML(meaning(r), r.notes)}</div></td></tr>
       <tr class="r2"><td>${cell(r.tr)}</td><td>${cell(r.pron)}</td><td${r.spLang && r.sp ? langAttr(r.spLang) : ''} style="text-align:left">${cell(r.sp)}</td><td>${cell(r.origin)}</td><td>${cell(r.loc)}</td></tr>
     </tbody>`).join('')}</table></div>`;
 }
@@ -2580,8 +2597,12 @@ function fitTables(root){
       w = Math.max(w, el.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
     });
     w = Math.ceil(Math.max(w, 60)) + 2;
-    t.style.tableLayout = 'fixed'; t.style.width = (w * 5) + 'px';
-    t.querySelectorAll('col').forEach(c => c.style.width = w + 'px');
+    t.style.tableLayout = 'fixed';
+    if (w * 5 <= t.parentElement.clientWidth){   // room to spare: fill the whole width, columns still equal
+      t.style.width = '100%'; t.querySelectorAll('col').forEach(c => c.style.width = '20%');
+    } else {                                     // narrow screen: equal columns as wide as the longest entry, scroll sideways
+      t.style.width = (w * 5) + 'px'; t.querySelectorAll('col').forEach(c => c.style.width = w + 'px');
+    }
     for (const sel of ['tr.r1', 'tr.r2']){
       const rows = [...t.querySelectorAll(sel)];
       const h = Math.ceil(Math.max(0, ...rows.map(r => r.getBoundingClientRect().height)));
