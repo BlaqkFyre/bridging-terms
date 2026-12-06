@@ -196,6 +196,53 @@ body[data-sec="settings"]{--teal:var(--s-settings);--tealbg:var(--s-settings-bg)
 .ncard.dragging{box-shadow:var(--shadow);border-color:var(--teal);position:relative;z-index:3}
 .chip[aria-pressed="true"]{background:var(--tealbg);border-color:var(--teal);font-weight:600}
 .cbrow{align-items:center}
+/* list menus: level 1 actions (darker strip), level 2 views (square tabs), level 3 controls (below a dashed line) */
+.lv1{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;margin:12px 0 0;border-radius:10px;background:color-mix(in srgb,var(--teal) 16%,var(--card));border-bottom:0}
+.lv1 button{min-height:40px;border:0;border-radius:7px;background:transparent;color:color-mix(in srgb,var(--teal) 70%,var(--ink));font-weight:700;font-size:.92rem;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
+.lv1 button:hover{background:color-mix(in srgb,var(--teal) 12%,transparent)}
+.lv1 svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lv2{display:grid;gap:6px;margin:10px 0 0;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--teal) 30%,transparent)}
+.lv2 button{min-height:42px;border-radius:8px;border:1px solid color-mix(in srgb,var(--teal) 30%,var(--line));background:var(--card);color:var(--ink);cursor:pointer;font-size:.95rem}
+.lv2 button[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:var(--teal-ink);font-weight:700}
+.lv3{margin:10px 0 6px;padding-top:10px;border-top:1px dashed color-mix(in srgb,var(--teal) 35%,var(--line))}
+.lv3.chips .chip{border-radius:7px}
+.lv3row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lv3row .btn{flex:1;min-width:140px;border-radius:8px;margin:0}
+.lv3row.combo{flex-wrap:nowrap}
+.boxseg{flex:1;display:grid;grid-template-columns:auto repeat(3,1fr);align-items:center;gap:2px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--card);min-width:0}
+.boxseg span{font-size:.8rem;color:var(--muted);padding:0 6px}
+.boxseg button{min-height:34px;border:0;border-radius:6px;background:transparent;cursor:pointer}
+.boxseg button[aria-pressed="true"]{background:var(--tealbg);color:var(--teal);font-weight:700}
+.viewtog{min-height:42px;padding:0 10px;border-radius:8px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;gap:5px;cursor:pointer;font-size:.85rem;flex:none;white-space:nowrap}
+.viewtog b{color:var(--teal)}
+.ncard .main.look{border:0;background:none;text-align:left;cursor:pointer;padding:0;color:inherit;font:inherit}
+.qfoot{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px;margin-top:4px}
+.qfoot .btn{min-width:110px}
+.ttable-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--card);margin:6px 0}
+.ttable{border-collapse:collapse;width:100%;font-size:.82rem}
+.ttable th,.ttable td{padding:5px 6px;text-align:left;vertical-align:top;overflow-wrap:break-word}
+.ttable .sh{display:none}
+@media (max-width:599px){ .ttable .lg{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} .ttable .sh{display:inline} }
+@media (min-width:600px){ .ttable{font-size:.88rem} .ttable th,.ttable td{padding:6px 10px} }
+.ttable thead{background:var(--tealbg);color:var(--teal)}
+.ttable thead tr.sub th{font-size:.7rem;font-weight:600;padding-top:0;border-bottom:2px solid var(--teal);white-space:nowrap;overflow:hidden;text-overflow:clip}
+.ttable tbody{border-bottom:1px solid var(--line)}
+.ttable tbody.alt{background:color-mix(in srgb,var(--teal) 5%,transparent)}
+.ttable tr.r1 td{padding-top:8px}
+.ttable tr.r2 td{padding-bottom:8px;color:var(--muted)}
+.ttable .tn{font-family:var(--font-display);font-size:.95rem;font-weight:600;color:var(--ink);padding-left:4px;padding-right:2px}
+/* even rows: every cell is exactly 2 lines tall (longer text is cut with …) */
+.ttable .tv{display:inline-block;white-space:nowrap}
+.ttable td,.ttable th{vertical-align:middle}
+.ttable td.tm{line-height:1.35}
+.ntxt{color:var(--teal);font-style:italic}
+.npen{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0 3px 0 0;font:inherit;font-weight:700;color:var(--teal);line-height:1;cursor:default;vertical-align:baseline}
+button.npen{cursor:pointer;min-width:22px;min-height:22px}
+.npen:not(.on){color:var(--muted);opacity:.55;font-weight:400}
+.tstar{flex:none;border:0;background:none;padding:0;font-size:.85rem;line-height:1;color:var(--muted);cursor:pointer;min-width:14px;min-height:24px}
+.tstar.on{color:var(--teal)}
+span.tstar{cursor:default}
+@media print{ .ttable-wrap{overflow:visible;border-color:#888} .ttable{min-width:0;width:100%!important} .ttable col{width:20%!important} .ttable .tv{white-space:normal} .ttable tr{height:auto!important} .ttable thead{background:#eee!important;color:#000!important} .ttable tbody.alt{background:#f6f6f6!important} }
 .cbrow .star{width:40px;height:40px;margin-left:-8px}
 .cbrow.fav b{color:var(--teal)}
 .fab{position:fixed;right:max(16px,calc(50% - 364px));bottom:calc(86px + env(safe-area-inset-bottom));height:54px;padding:0 20px 0 16px;border-radius:27px;background:var(--teal);color:var(--teal-ink);font-weight:700;display:flex;align-items:center;gap:8px;text-decoration:none;box-shadow:var(--shadow);z-index:15;border:0;cursor:pointer}
@@ -447,7 +494,7 @@ h2.page{font-family:var(--font-display);font-size:1.6rem;font-weight:600;margin:
 
 <script>
 'use strict';
-const APP_VERSION = '1.18.1';
+const APP_VERSION = '1.19.0';
 
 /* ---------- Languages ---------- */
 // code = Wiktionary language code used in translation tables; sec = section heading on Wiktionary entries
@@ -963,7 +1010,7 @@ const nameFiles = {};
 function storedName(name){
   const k = nameKey(name); if (!k) return Promise.resolve(null);
   const f = /^[a-z]/.test(k) ? k[0] : '_';
-  if (!nameFiles[f]) nameFiles[f] = fetch(`data/names/${f}.json`).then(r => r.ok ? r.json() : {names:{}}).then(j => j.names || {}).catch(() => { nameFiles[f] = null; return {}; });
+  if (!nameFiles[f]) nameFiles[f] = fetch(`data/names/${f}.json?v=${APP_VERSION}`)   /* new app version = fresh names files */.then(r => r.ok ? r.json() : {names:{}}).then(j => j.names || {}).catch(() => { nameFiles[f] = null; return {}; });
   return nameFiles[f].then(m => m[k] || null);
 }
 const storedHasMeaning = st => !!(st && st.m && st.m.length);
@@ -994,9 +1041,14 @@ function setNotes(name, notes){
   if (changed) saveLists();
 }
 const NOTE_ICON = '<span class="unote" title="Your note" aria-label="Your note">✎</span>';
-const noteHTML = n => `${NOTE_ICON}${esc(n.t)}`;
+const noteHTML = n => `<span class="ntxt">${esc(n.t)}</span>`;
+// The pencil before a meaning: coloured when the name has your notes, outlined when it has none.
+// With an id it is a button that opens the notes; the notes themselves follow the meanings as tinted text.
+const notePenHTML = (notes, name) => (notes && notes.length) ? `<span class="npen on" title="Has your notes" aria-label="Has your notes">✎</span>` : '';
+const notePenBtnHTML = (notes, name) => `<button type="button" class="npen${notes && notes.length ? ' on' : ''}" data-tnote="${esc(name)}" aria-label="${notes && notes.length ? 'Your notes for ' + esc(name) : 'Add a note for ' + esc(name)}">✎</button>`;
 const noteText = n => `✎ ${n.t}`;
-const withNotesHTML = (html, notes) => [html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · ');
+const withNotesHTML = (html, notes) => { const body = [html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · '); return body ? notePenHTML(notes) + body : ''; };
+const withNotesPenHTML = (html, notes, name) => notePenBtnHTML(notes, name) + ([html].concat((notes || []).map(noteHTML)).filter(Boolean).join(' · ') || '<span class="muted">—</span>');
 // The compact name record kept on saved list words (used by export and sharing)
 function nameRecord(ni){
   if (!ni) return undefined;
@@ -1005,7 +1057,7 @@ function nameRecord(ni){
   if (storedHasMeaning(st)) r.m = st.m.slice(0, 3);
   else { const sm = nameSummary(ni); if (sm.text && (ni.wiktGloss || ni.gloss || ni.root || ni.bible || ni.yonge || ni.bardsley)) r.m = [sm.text]; }
   const o = (st && st.o) || (ni.origin && ni.origin.lang); if (o) r.o = o;
-  ['tr','sp','loc'].forEach(f => { if (st && st[f]) r[f] = st[f]; });
+  ['tr','sp','loc','ipa'].forEach(f => { if (st && st[f]) r[f] = st[f]; });
   if (st && st.k) r.k = st.k;
   const u = notesFor(ni.name || ''); if (u.length) r.u = u;
   return Object.keys(r).length ? r : undefined;
@@ -1489,9 +1541,16 @@ function renderSearch(){
       ${cmp.map(c => `<button class="chip on" type="button" data-rm="${c}" aria-label="Remove ${esc(langName(c))}">${esc(langName(c))} <span class="x" aria-hidden="true">✕</span></button>`).join('')}
       <button class="chip" type="button" id="addLang">+ Compare (${cmp.length}/${MAX_COMPARE})</button>
     </div>
+    ${mode === 'names' ? `<div class="chips" role="group" aria-label="Names to show" style="margin-top:0"><span class="small muted" style="align-self:center">Show</span>${[['f','Girl'],['m','Boy'],['u','Unisex']].map(([k, lb]) => `<button class="chip" type="button" data-gshow="${k}" aria-pressed="${nameShow()[k]}">${nameShow()[k] ? '✓ ' : ''}${lb}</button>`).join('')}</div>` : ''}
     <div id="results"></div>`;
   $('#sf').addEventListener('submit', e => { e.preventDefault(); const q = $('#q').value.trim(); if (q){ sugShown = false; doSearch(q); } });
   $('#q').addEventListener('input', onQueryInput);
+  v.querySelectorAll('[data-gshow]').forEach(b => b.onclick = () => {
+    const g = Object.assign({}, nameShow()); g[b.dataset.gshow] = !g[b.dataset.gshow];
+    if (!g.f && !g.m && !g.u) return toast('Keep at least one of Girl, Boy or Unisex');
+    settings.nameShow = g; saveSettings();
+    const q = $('#q') && $('#q').value; renderSearch(); if (q){ $('#q').value = q; onQueryInput(); }
+  });
   $('#top').querySelectorAll('[data-smode]').forEach(b => b.onclick = () => { settings.searchMode = b.dataset.smode; saveSettings(); sugShown = false; renderSearch(); $('#q').focus(); });
   $('#fromBtn').onclick = pickDefaultLang;
   $('#addLang').onclick = pickCompareLangs;
@@ -1513,12 +1572,22 @@ function onQueryInput(){
     renderSuggestions(t, rows);
   }, 120);
 }
+// Which names to suggest: girl-only, boy-only, unisex (each can be switched off)
+const nameShow = () => Object.assign({f: true, m: true, u: true}, settings.nameShow || {});
+function nameKind(k){
+  k = k || [];
+  if (k.includes('u') || (k.includes('m') && k.includes('f'))) return 'u';
+  if (k.includes('f')) return 'f';
+  if (k.includes('m')) return 'm';
+  return '';   // surnames and names with no gender recorded
+}
 async function suggestNames(prefix){
   const k = nameKey(prefix);
   await storedName(prefix);   // loads that letter's file
   const map = (await nameFiles[/^[a-z]/.test(k) ? k[0] : '_']) || {};
   const out = [];
-  for (const key in map) if (key.startsWith(k)) out.push(map[key]);
+  const g = nameShow(), all = g.f && g.m && g.u;
+  for (const key in map) if (key.startsWith(k)){ const e = map[key], kind = nameKind(e.k); if (all || (kind && g[kind])) out.push(e); }
   const score = e => (nameKey(e.n) === k ? 5 : 10) + ((e.src || []).includes('c') ? 0 : 3) + (e.m ? 0 : 4) + e.n.length / 100;
   return out.sort((a, b) => score(a) - score(b)).slice(0, 8);
 }
@@ -1530,7 +1599,7 @@ const genderText = k => !k || !k.length ? '' : (k.includes('u') || (k.includes('
 const meaningLineHTML = e => withNotesHTML(storedMeaningHTML(e) || (e.via ? `${esc(e.rel || 'form')} of ${esc(e.via)}` : ''), notesFor(e.n)) || '<span>no meaning recorded yet</span>';
 const savedAnywhere = name => lists.some(l => l.items.some(i => i.lang === 'en' && nameKey(i.word) === nameKey(name)));
 function recordFromStored(e){
-  const r = {}; ['m','o','tr','sp','loc','k'].forEach(f => { if (e[f]) r[f] = Array.isArray(e[f]) ? e[f].slice(0, 3) : e[f]; });
+  const r = {}; ['m','o','tr','sp','loc','k','ipa'].forEach(f => { if (e[f]) r[f] = Array.isArray(e[f]) ? e[f].slice(0, 3) : e[f]; });
   const u = notesFor(e.n); if (u.length) r.u = u;
   return r;
 }
@@ -1560,23 +1629,29 @@ function renderSuggestions(t, rows){
   r.querySelectorAll('[data-sgsave]').forEach(b => b.onclick = () => saveSheet(itemFromStored(rows[+b.dataset.sgsave]), () => renderSuggestions(t, rows)));
   $('#sgLook').onclick = () => { sugShown = false; doSearch(t); };
 }
-// Quick look: a panel that slides up over the suggestions
-function quickLook(e){
+// Quick look: a panel that slides up over the suggestions, or over a list (ctx = {list, item})
+function quickLook(e, ctx){
   const draw = sh => {
+    const it = ctx && ctx.item;
     const sl = e.sp ? spLangOf(e.sp) : '';
     sh.innerHTML = `<div class="qhandle" aria-hidden="true"></div>
       <h2 id="sheetTitle" class="qname">${esc(e.n)}</h2>
-      <p class="small muted" style="margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${[e.tr && esc(e.tr), e.sp && `<span${sl ? langAttr(sl) : ''}>${esc(e.sp)}</span>`, genderText(e.k)].filter(Boolean).join(' · ')} ${originMarkHTML(e.o)}</p>
+      <p class="small muted" style="margin:0 0 8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${[e.tr && esc(e.tr), e.ipa && esc(e.ipa), e.sp && `<span${sl ? langAttr(sl) : ''}>${esc(e.sp)}</span>`, genderText(e.k)].filter(Boolean).join(' · ')} ${originMarkHTML(e.o)}${ctx ? ` <span>· in ${esc(ctx.list.name)}</span>` : ''}</p>
       <p style="font-size:1.2rem;line-height:1.35;margin:0 0 12px">${meaningLineHTML(e)}</p>
       ${factsTilesHTML(e)}
-      <div class="btns" style="margin-top:12px"><button class="btn primary" data-open>Open full page</button><button class="btn" data-qsave>☆ Save to a list</button><button class="btn" data-qnote>✎ Note</button><button class="btn" data-qsites>Name websites ↗</button></div>
-      <div class="btns"><button class="btn" data-x>Close</button></div>`;
+      <div class="btns" style="margin-top:12px"><button class="btn primary" data-open>Open full page</button>
+        ${it ? `<button class="btn${it.fav ? ' choice on' : ''}" data-qfav aria-pressed="${!!it.fav}">${it.fav ? '★ Favourite' : '☆ Favourite'}</button>` : '<button class="btn" data-qsave>☆ Save to a list</button>'}
+        <button class="btn" data-qnote>✎ Note</button><button class="btn" data-qsites>Name websites ↗</button></div>
+      <div class="qfoot">${it ? '<button class="btn danger" data-qrm>Remove from this list</button>' : '<span></span>'}<button class="btn" data-x>Close</button></div>`;
+    const back = () => quickLook(ctx ? Object.assign({}, e, it.nm || {}, {n: e.n}) : e, ctx);
     sh.querySelector('[data-x]').onclick = closeSheet;
-    sh.querySelector('[data-open]').onclick = () => { closeSheet(); sugShown = false; doSearch(e.n); };
-    sh.querySelector('[data-qsave]').onclick = () => saveSheet(itemFromStored(e), () => quickLook(e));
-    sh.querySelector('[data-qnote]').onclick = () => noteSheet(e.n, () => quickLook(e));
+    sh.querySelector('[data-open]').onclick = () => { closeSheet(); sugShown = false; if (ctx){ location.hash = 'search'; setTimeout(() => doSearch(it.word), 60); } else doSearch(e.n); };
+    if (sh.querySelector('[data-qsave]')) sh.querySelector('[data-qsave]').onclick = () => saveSheet(itemFromStored(e), () => quickLook(e));
+    if (sh.querySelector('[data-qfav]')) sh.querySelector('[data-qfav]').onclick = () => { if (it.fav) delete it.fav; else it.fav = true; saveLists(); render(); draw(sh); };
+    if (sh.querySelector('[data-qrm]')) sh.querySelector('[data-qrm]').onclick = () => { removeItem(ctx.list, it.id); saveLists(); closeSheet(); render(); toast(`Removed “${e.n}”`); };
+    sh.querySelector('[data-qnote]').onclick = () => noteSheet(e.n, () => { if (ctx) render(); back(); });
     const g = genderText(e.k);
-    sh.querySelector('[data-qsites]').onclick = () => popularNamesSheet({nameInfo: {name: e.n, kind: g === 'girl' ? 'female given name' : g === 'boy' ? 'male given name' : ''}, meanings: [], title: e.n}, () => quickLook(e));
+    sh.querySelector('[data-qsites]').onclick = () => popularNamesSheet({nameInfo: {name: e.n, kind: g === 'girl' ? 'female given name' : g === 'boy' ? 'male given name' : ''}, meanings: [], title: e.n}, back);
   };
   openSheet('', draw);
 }
@@ -1680,7 +1755,7 @@ function renderResults(res){
   const m0 = res.meanings[0];
   const first = m0 ? m0.defs[0] + (/Proper noun/i.test(m0.pos) ? nmSent : '')
     : (res.name ? res.name.meanings[0].defs[0] + nmSent : ((alt[0] && alt[0].def) || (res.wd && res.wd.description) || nmSent.trim()));
-  const meaningItem = {word: res.title, lang: code, langName: langName(code), tr:'', respell:'', ipa:'', meaning: first, nm: nameRecord(res.nameInfo), source: res.noWiktionary ? (alt.length ? 'datamuse' : 'wikidata') : 'wiktionary', url: res.url || (res.wd && res.wd.url) || ''};
+  const meaningItem = {word: res.title, lang: code, langName: langName(code), tr:'', respell:'', ipa:'', meaning: first, pos: posTypes(res), nm: nameRecord(res.nameInfo), source: res.noWiktionary ? (alt.length ? 'datamuse' : 'wikidata') : 'wiktionary', url: res.url || (res.wd && res.wd.url) || ''};
   const wdLine = res.wd ? `<p class="small" style="margin:8px 0 0"><span class="tag wd">Wikidata</span> <a href="${esc(res.wd.url)}">${esc(res.wd.label)}</a>${res.wd.description ? ' — ' + esc(res.wd.description) : ''}</p>` : '';
   const altBlock = alt.length ? `<div class="alt"><div class="small muted" style="margin:6px 0 2px">${res.meanings.length ? 'Second source' : 'Definitions'} <span class="tag dm">Datamuse (WordNet)</span></div>
       <ul class="defs alt-defs">${alt.map(a => `<li>${a.pos ? `<i>${esc(a.pos)}</i> — ` : ''}${esc(a.def)}</li>`).join('')}</ul></div>` : '';
@@ -1690,7 +1765,7 @@ function renderResults(res){
   r.innerHTML = `
     ${isName && res.cached ? '<p class="small muted" style="margin:10px 0 0">Saved on this device</p>' : ''}
     ${isName ? nameHeroHTML(res) + nameCardHTML(res, {more: true}) + `<button type="button" class="rowbtn" data-popnames>Popular meanings on name websites <span aria-hidden="true">↗</span></button>`
-      : `<h2 class="word-h"${langAttr(code)}>${esc(res.title)} <small>${esc(posList)}</small></h2>`}
+      : `<h2 class="word-h"${langAttr(code)}>${esc(res.title)}</h2>${posTypes(res).length ? `<div class="chipsrow" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 0">${posChipsHTML(posTypes(res))}</div>` : (posList ? `<p class="small muted" style="margin:2px 0 0">${esc(posList)}</p>` : '')}`}
     ${res.cached && !isName ? '<p class="small muted" style="margin:2px 0 0">Saved on this device</p>' : ''}
     <details class="pill"><summary><span class="sumwrap"><span>${isName ? 'Dictionary meaning' : 'Meaning'}</span>${meaningSummary(res) ? `<span class="sumline">${meaningSummary(res)}</span>` : ''}</span><span class="meta">${ICON.chev}</span></summary><div class="body">
       <div style="display:flex;justify-content:flex-end"><button class="savebtn" data-save="meaning">☆ Save</button></div>
@@ -1777,7 +1852,7 @@ function noteSheet(name, after){
   const draw = sh => {
     const notes = notesFor(name);
     sh.innerHTML = `<h2 id="sheetTitle">Your notes — ${esc(name)}</h2>
-      <p class="small muted" style="margin:0 0 8px">Meanings you found yourself. They show with the other meanings, marked ${NOTE_ICON}, and go into exports and shared lists.</p>
+      <p class="small muted" style="margin:0 0 8px">Meanings you found yourself. They show after the other meanings in <span class="ntxt">tinted italics</span>, with a coloured ${NOTE_ICON} before the meanings, and go into exports and shared lists.</p>
       ${notes.map((n, i) => i === editing
         ? `<div class="item"><div class="main"><label class="sr" for="ntEdit">Edit note</label><input class="field" id="ntEdit" maxlength="120" value="${esc(n.t)}" style="margin:0"></div><button class="rm" data-save-edit="${i}">Save</button><button class="rm" data-cancel>Cancel</button></div>`
         : `<div class="item"><div class="main">${noteHTML(n)}</div><button class="rm" data-edit="${i}" aria-label="Edit note ${esc(n.t)}">Edit</button><button class="rm" data-del="${i}" aria-label="Remove note ${esc(n.t)}">Remove</button></div>`).join('')}
@@ -2023,15 +2098,15 @@ function ncardHTML(it, opts = {}){
   const name = dwText(it);
   const handle = opts.drag ? `<button type="button" class="drag" data-drag="${esc(it.id)}" aria-label="Move ${esc(name)} (or use the up and down arrow keys)">⋮⋮</button>` : '';
   const star = opts.fav ? `<button type="button" class="star" data-fav="${esc(it.id)}" aria-pressed="${!!it.fav}" aria-label="${it.fav ? 'Remove ' + esc(name) + ' from favourites' : 'Add ' + esc(name) + ' to favourites'}">${it.fav ? '★' : '☆'}</button>` : '';
-  const rm = opts.remove ? `<button class="rm" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.word)}">Remove</button>` : '';
+  const rm = opts.remove && !isNameItem(it) ? `<button class="rm" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.word)}">Remove</button>` : '';
   if (!isNameItem(it)) return `<div class="ncard" data-row="${esc(it.id)}">${handle}<div class="main">${itemHTML(it)}</div><div class="side">${star}${rm}</div></div>`;
   const sl = nm.sp ? spLangOf(nm.sp) : '';
   const sub = [nm.tr && esc(nm.tr), nm.sp && `<span${sl ? langAttr(sl) : ''}>${esc(nm.sp)}</span>`].filter(Boolean).join(' · ');
   const base = nm.m && nm.m.length ? nm.m.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · ') : esc((it.meaning || '').replace(/\s*\([A-Z]{3}\)\s*$/, ''));
-  return `<div class="ncard${it.fav ? ' fav' : ''}" data-row="${esc(it.id)}">${handle}<div class="main">
+  return `<div class="ncard${it.fav ? ' fav' : ''}" data-row="${esc(it.id)}">${handle}<button type="button" class="main look" data-look="${esc(it.id)}" aria-label="Quick look at ${esc(name)}">
       <span class="nm">${esc(name)}${sub ? ` <small>${sub}</small>` : ''}</span>
-      <span class="ml">${withNotesHTML(base, nm.u)}</span>
-      <span class="chipsrow">${originMarkHTML(nm.o)}${nm.loc ? `<span class="loc">${esc(shortLoc(nm.loc))}</span>` : ''}</span></div>
+      <span class="ml">${withNotesPenHTML(base, nm.u, name)}</span>
+      <span class="chipsrow">${originMarkHTML(nm.o)}${nm.loc ? `<span class="loc">${esc(shortLoc(nm.loc))}</span>` : ''}</span></button>
     <div class="side">${star}${rm}</div></div>`;
 }
 // Filters for a list: favourites, girl / boy, origin family
@@ -2087,12 +2162,21 @@ function applyOrder(l, ids){
   return true;
 }
 const isNameItem = it => it.lang === 'en' && !!(it.nm && (it.nm.m || it.nm.o || it.nm.u));
+// Word types as small coloured chips: noun, verb, adjective…
+const POS_C = {noun:'#1d4ed8', verb:'#15803d', adjective:'#b45309', adverb:'#7c3aed', 'proper noun':'#be123c', name:'#be123c'};
+const posChipsHTML = list => (list || []).slice(0, 4).map(p => `<span class="om" style="--c:${POS_C[p] || '#6b7780'}">${esc(p)}</span>`).join(' ');
+function posTypes(res){
+  const out = [];
+  (res.meanings || []).forEach(m => { const p = String(m.pos || '').toLowerCase(); if (p && !out.includes(p)) out.push(p); });
+  if (!out.length) (res.alt || []).forEach(a => { const p = String(a.pos || '').toLowerCase(); if (p && !out.includes(p)) out.push(p); });
+  return out.slice(0, 4);
+}
 function itemHTML(it, opts={}){
   const d = displayWord(it);
   const say = [isNonLatin(it.word) && !d.missing ? `<span class="orig"${langAttr(it.lang)}>${esc(it.word)}</span>` : '', it.tr && (esc(it.tr) + (it.trSrc === 'xlit' ? ' <span class="tag xl" title="Transliterated using Wiktionary\'s transliteration rules">Wiktionary rules</span>' : '')), it.respell && `<b>${esc(it.respell)}</b>`, d.auto ? `${esc(it.autoTr)} <span class="tag auto">auto</span>` : ''].filter(Boolean).join(' · ');
   return `<div class="item"><div class="main">
     ${dwHTML(it)}${d.missing ? ' <span class="small muted">(no transliteration found)</span>' : ''}
-    <div class="small">${say ? say + ' · ' : ''}${esc(L[it.lang] ? langName(it.lang) : (it.langName || it.lang))}${it.source==='typed' ? ' <span class="tag plain">typed</span>' : ''}</div>
+    <div class="small">${say ? say + ' · ' : ''}${esc(L[it.lang] ? langName(it.lang) : (it.langName || it.lang))}${it.source==='typed' ? ' <span class="tag plain">typed</span>' : ''}${it.pos && it.pos.length ? ' ' + posChipsHTML(it.pos) : ''}</div>
     ${it.ipa ? `<div class="small muted">IPA: ${esc(it.ipa)}</div>` : ''}
     <div class="small muted">${it.meaning ? esc(it.meaning) + ' · ' : ''}${it.nm && it.nm.u && it.nm.u.length ? withNotesHTML('', it.nm.u) + ' · ' : ''}saved ${esc(fmtDate(it.saved))}${safeUrl(it.url) ? ` · <a href="${esc(safeUrl(it.url))}" rel="noopener">source</a>` : ''}</div>
   </div>${opts.remove ? `<button class="rm" data-rm="${esc(it.id)}" aria-label="Remove ${esc(it.word)}">Remove</button>` : ''}</div>`;
@@ -2106,10 +2190,15 @@ function renderList(id){
   const tabs = isCmp ? ['names', 'combos', 'table'] : ['names', 'table'];
   let tab = listTab[l.id] || 'names'; if (!tabs.includes(tab)) tab = 'names';
   const nC = (l.combos || []).length;
+  if (isCmp) ensureBoxes(l);
   const head = `<h2 class="ltitle">${esc(l.name)}</h2>
     <p class="small muted" style="margin:0">${isCmp ? 'Bridging' : 'Simple'} list · ${l.items.length} name${l.items.length===1?'':'s'}${isCmp ? ` · ${nC} combination${nC===1?'':'s'}` : ''}${l.shared ? ' · <span class="tag shared">Shared live</span>' : ''}</p>
-    <div class="btns"><button class="btn" id="exBtn2">Export</button><button class="btn primary" id="shBtn">Share</button><button class="btn" id="moreBtn" aria-label="Rename or delete this list">⋯ More</button></div>
-    <div class="seg" role="tablist" aria-label="View" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(t => `<button role="tab" data-ltab="${t}" aria-pressed="${t===tab}" aria-selected="${t===tab}">${{names:'Names', combos:'Combos', table:'Table'}[t]}</button>`).join('')}</div>`;
+    <nav class="lv1" aria-label="List actions">
+      <button type="button" id="exBtn2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export</button>
+      <button type="button" id="shBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>Share</button>
+      <button type="button" id="moreBtn" aria-label="More: rename or delete this list"><span aria-hidden="true" style="font-size:1.1rem;line-height:1">⋯</span>More</button>
+    </nav>
+    <div class="lv2" role="tablist" aria-label="View" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(t => `<button type="button" role="tab" data-ltab="${t}" aria-selected="${t===tab}">${{names:'Names', combos:'Combos', table:'Table'}[t]}</button>`).join('')}</div>`;
   let body = '';
   if (tab === 'names'){
     const f = listFilter[l.id] || (listFilter[l.id] = {fav: false, g: '', o: ''});
@@ -2120,20 +2209,27 @@ function renderList(id){
     const filtered = !!(f.fav || f.g || f.o);
     const chip = (attr, label, on) => `<button type="button" class="chip" ${attr} aria-pressed="${on}">${label}</button>`;
     body = !l.items.length ? '<p class="empty">Nothing saved yet. Search for a name and tap ☆.</p>'
-      : `<div class="chips" role="group" aria-label="Show">${chip('data-fclear', `All ${l.items.length}`, !filtered)}${chip('data-ffav', `★ Favourites ${favN}`, f.fav)}${hasG ? chip('data-fg="girl"', 'Girl', f.g === 'girl') + chip('data-fg="boy"', 'Boy', f.g === 'boy') : ''}${fams.length > 1 ? fams.map(k => chip(`data-fo="${k}"`, FAM_NAME[k], f.o === k)).join('') : ''}</div>
-        ${filtered ? `<p class="small muted" style="margin:0">${shown.length} of ${l.items.length} shown · clear the filter to change the order</p>` : (l.items.length > 1 ? '<p class="small muted" style="margin:0">Drag ⋮⋮ to change the order</p>' : '')}
+      : `<div class="lv3 chips" role="group" aria-label="Show">${chip('data-fclear', `All ${l.items.length}`, !filtered)}${chip('data-ffav', `★ Favourites ${favN}`, f.fav)}${hasG ? chip('data-fg="girl"', 'Girl', f.g === 'girl') + chip('data-fg="boy"', 'Boy', f.g === 'boy') : ''}${fams.length > 1 ? fams.map(k => chip(`data-fo="${k}"`, FAM_NAME[k], f.o === k)).join('') : ''}</div>
+        ${filtered ? `<p class="small muted" style="margin:0">${shown.length} of ${l.items.length} shown · clear the filter to change the order</p>` : `<p class="small muted" style="margin:0">Tap a name for a quick look${l.items.length > 1 ? ' · drag ⋮⋮ to reorder' : ''}</p>`}
         <div id="nrows">${shown.map(it => ncardHTML(it, {remove: true, fav: true, drag: !filtered && l.items.length > 1})).join('') || '<p class="empty">No names match.</p>'}</div>`;
   } else if (tab === 'combos'){
-    body = compareHTML(l, {tabbed: true});
+    const b = l.boxes, det = b.view === 'details';
+    body = `<div class="lv3 lv3row combo">
+        <div class="boxseg" role="group" aria-label="Number of boxes"><span>Boxes</span>${[2,3,4].map(n => `<button type="button" data-n="${n}" aria-pressed="${b.n===n}">${n}</button>`).join('')}</div>
+        <button type="button" class="viewtog" data-viewtog aria-label="Showing ${det ? 'details' : 'simple boxes'}. Tap to show ${det ? 'simple boxes' : 'details'}"><b>${det ? 'Details' : 'Simple'}</b><span aria-hidden="true">⇄</span><span class="muted">${det ? 'Simple' : 'Details'}</span></button>
+      </div>` + compareHTML(l, {tabbed: true});
   } else {
     const rows = l.items.map(exportRow);
-    body = rows.length ? `<div class="ptable-wrap" style="margin-top:10px"><table class="ptable"><thead><tr><th>Name</th><th>Transliteration</th><th>Origin</th><th>Meaning</th><th>Locale</th><th>Original spelling</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.tr)}</td><td>${esc(r.origin)}</td><td>${withNotesHTML(r.meanings.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · '), r.notes)}</td><td>${esc(r.loc)}</td><td${r.spLang ? langAttr(r.spLang) : ''}>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>
-      <div class="btns"><a class="btn" href="#print/${esc(l.id)}" style="text-decoration:none">Print / Save as PDF</a><button class="btn" id="csvBtn2">Spreadsheet (CSV)</button></div>`
-      : '<p class="empty">Nothing saved yet.</p>';
+    body = `<div class="lv3 lv3row"><a class="btn" href="#print/${esc(l.id)}" style="text-decoration:none">Print / Save as PDF</a><button type="button" class="btn" id="csvBtn2">Spreadsheet (CSV)</button></div>`
+      + (rows.length ? nameTableHTML(rows, {edit: true}) : '<p class="empty">Nothing saved yet.</p>');
   }
   v.innerHTML = head + body + `<button type="button" class="fab" id="addName"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a name</button><div style="height:70px"></div>`;
   v.querySelectorAll('[data-ltab]').forEach(b => b.onclick = () => { listTab[l.id] = b.dataset.ltab; render(); });
+  if (tab === 'table') fitTables(v);
+  v.querySelectorAll('[data-tnote]').forEach(b => b.onclick = e => { e.stopPropagation(); noteSheet(b.dataset.tnote, () => render()); });
+  if (tab === 'table') v.querySelectorAll('.tstar[data-fav]').forEach(b => b.onclick = () => { const it = l.items.find(x => x.id === b.dataset.fav); if (!it) return; if (it.fav) delete it.fav; else it.fav = true; saveLists(); render(); });
+  v.querySelectorAll('[data-look]').forEach(b => b.onclick = () => { const it = l.items.find(x => x.id === b.dataset.look); if (it) quickLook(Object.assign({n: dwText(it)}, it.nm || {}), {list: l, item: it}); });
+  v.querySelectorAll('[data-viewtog]').forEach(b => b.onclick = () => { l.boxes.view = l.boxes.view === 'details' ? 'simple' : 'details'; saveLists(); render(); });
   if (tab === 'names'){
     const f = listFilter[l.id];
     const set = ch => { Object.assign(f, ch); render(); };
@@ -2239,13 +2335,13 @@ function compareHTML(l, opts = {}){
       <button class="btn primary" id="typeGo">Lock in</button></div>
       <div id="typePreview" aria-live="polite"></div></div>` : '';
   return `
-    <div class="seg" role="group" aria-label="Number of boxes">${[2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${b.n===n}">${n} boxes</button>`).join('')}</div>
-    <div class="seg two" role="group" aria-label="Box display">${['simple','details'].map(m=>`<button data-view="${m}" aria-pressed="${view===m}">${m==='simple'?'Simple':'Details'}</button>`).join('')}</div>
+    ${opts.tabbed ? '' : `<div class="seg" role="group" aria-label="Number of boxes">${[2,3,4].map(n=>`<button data-n="${n}" aria-pressed="${b.n===n}">${n} boxes</button>`).join('')}</div>
+    <div class="seg two" role="group" aria-label="Box display">${['simple','details'].map(m=>`<button data-view="${m}" aria-pressed="${view===m}">${m==='simple'?'Simple':'Details'}</button>`).join('')}</div>`}
     <p class="sentence" aria-label="Words in order">${words.join(' ')}</p>
     <div class="boxes ${view} n${b.n}">${boxes.join('')}</div>
     ${typeIn}
     <div class="btns"><button class="btn" id="clrBtn" ${filled?'':'disabled'}>Clear boxes</button><button class="btn primary" id="cmbBtn" ${filled>=2?'':'disabled'}>Save combination</button></div>
-    <p class="lbl">Words in this list — tap to lock into the next box</p>
+    <p class="lbl">Tap a name to fill the next box</p>
     ${l.items.length ? `<div class="chips">${l.items.map(it => `<button class="chip" data-pick="${esc(it.id)}" ${used.has(it.id)?'disabled':''}${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</button>`).join('')}</div>`
       : '<p class="empty">No words yet — save words from Search into this list, or type one above.</p>'}
     <details class="pill"${opts.tabbed ? ' open' : ''}><summary><span>Saved combinations</span><span class="meta">${l.combos.length} ${ICON.chev}</span></summary><div class="body">
@@ -2395,14 +2491,15 @@ function shareSheet(l){
 async function fillNameRecords(l){
   let changed = false;
   for (const it of l.items){
-    // skip words that already have name details (a word with only your notes still gets them)
-    if ((it.nm && (it.nm.m || it.nm.o)) || it.lang !== 'en' || !/^[\p{L}'’-]+$/u.test(it.word || '')) continue;
+    // names fill in any details they are missing (pronunciation, origin…) from the stored names; your notes are kept
+    if (it.lang !== 'en' || !/^[\p{L}'’-]+$/u.test(it.word || '')) continue;
+    if (it.nm && it.nm.ipa && (it.nm.m || it.nm.o)) continue;
     try{
       const st = await storedName(it.word);
       const u = notesFor(it.word);
       if (st || u.length){
         const r = {};
-        if (st) ['m','o','tr','sp','loc','k'].forEach(f => { if (st[f]) r[f] = Array.isArray(st[f]) ? st[f].slice(0, 3) : st[f]; });
+        if (st) ['m','o','tr','sp','loc','k','ipa'].forEach(f => { if (st[f]) r[f] = Array.isArray(st[f]) ? st[f].slice(0, 3) : st[f]; });
         if (u.length) r.u = u;
         const before = stableJSON(it.nm || {});
         it.nm = Object.assign(r, it.nm || {});
@@ -2426,14 +2523,58 @@ function exportRow(it){
     tr: nm.tr || (nonLatin ? cap((it.tr || it.autoTr || '').split(/\s*[,;\/]\s*/)[0]) : ''),
     origin: nm.o || (it.lang !== 'en' ? (L[it.lang] ? langName(it.lang) : (it.langName || it.lang)) : ''),
     meanings, notes: cleanNotes(nm.u), loc: shortLoc(nm.loc || ''),
+    id: it.id, pron: nm.ipa || it.ipa || '', fav: !!it.fav, pos: Array.isArray(it.pos) ? it.pos : [],
     sp: nm.sp || (nonLatin ? it.word : ''),
     spLang: nm.sp ? spLangOf(nm.sp) : (nonLatin ? it.lang : ''),
   };
 }
+// Two rows per name. Row 1: Name | Meaning. Row 2: Transliteration | Pronunciation | Original spelling | Origin | Locale
+// Two rows per name. Columns are all the same width — as wide as the longest entry — and rows are all the same height
+// (fitTables sizes them once the table is on screen). opts.edit: the ★ and ✎ can be tapped (in the list); otherwise just shown (print)
+function nameTableHTML(rows, opts = {}){
+  const cell = v => v ? `<span class="tv">${esc(v)}</span>` : '<span class="tv muted">—</span>';
+  const star = r => opts.edit && r.id
+    ? `<button type="button" class="tstar${r.fav ? ' on' : ''}" data-fav="${esc(r.id)}" aria-pressed="${r.fav}" aria-label="${r.fav ? 'Remove ' + esc(r.name) + ' from favourites' : 'Add ' + esc(r.name) + ' to favourites'}">${r.fav ? '★' : '☆'}</button>`
+    : `<span class="tstar${r.fav ? ' on' : ''}" ${r.fav ? 'aria-label="favourite"' : 'aria-hidden="true"'}>${r.fav ? '★' : '☆'}</span>`;
+  const meaning = r => (r.pos && r.pos.length ? `<i class="muted">${esc(r.pos.join(', '))}</i> ` : '') + r.meanings.map((m, k) => k ? esc(m) : `<b>${esc(m)}</b>`).join(' · ');
+  return `<div class="ttable-wrap"><table class="ttable">
+    <colgroup><col><col><col><col><col></colgroup>
+    <thead><tr><th><span class="tv">Name</span></th><th colspan="4">Meaning</th></tr>
+      <tr class="sub"><th title="Transliteration"><span class="tv">Translit.</span></th><th title="Pronunciation"><span class="tv">Pronounce</span></th><th title="Original spelling"><span class="tv">Original</span></th><th><span class="tv">Origin</span></th><th><span class="tv">Locale</span></th></tr></thead>
+    ${rows.map((r, i) => `<tbody class="${i % 2 ? 'alt' : ''}">
+      <tr class="r1"><td class="tn"><span class="tv">${star(r)} ${esc(r.name)}</span></td><td colspan="4" class="tm">${opts.edit && r.id ? withNotesPenHTML(meaning(r), r.notes, r.name) : withNotesHTML(meaning(r), r.notes)}</td></tr>
+      <tr class="r2"><td>${cell(r.tr)}</td><td>${cell(r.pron)}</td><td${r.spLang && r.sp ? langAttr(r.spLang) : ''} style="text-align:left">${cell(r.sp)}</td><td>${cell(r.origin)}</td><td>${cell(r.loc)}</td></tr>
+    </tbody>`).join('')}</table></div>`;
+}
+// Size every column to the longest entry (all columns the same width) and make every row the same height
+function fitTables(root){
+  (root || document).querySelectorAll('.ttable').forEach(t => {
+    if (!t.isConnected || !t.offsetParent) return;
+    t.style.width = ''; t.style.tableLayout = 'auto';
+    t.querySelectorAll('col').forEach(c => c.style.width = '');
+    t.querySelectorAll('tr').forEach(r => r.style.height = '');
+    let w = 0;
+    t.querySelectorAll('.tv').forEach(el => {
+      const c = el.closest('td,th'), cs = getComputedStyle(c);
+      w = Math.max(w, el.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight));
+    });
+    w = Math.ceil(Math.max(w, 60)) + 2;
+    t.style.tableLayout = 'fixed'; t.style.width = (w * 5) + 'px';
+    t.querySelectorAll('col').forEach(c => c.style.width = w + 'px');
+    for (const sel of ['tr.r1', 'tr.r2']){
+      const rows = [...t.querySelectorAll(sel)];
+      const h = Math.ceil(Math.max(0, ...rows.map(r => r.getBoundingClientRect().height)));
+      rows.forEach(r => r.style.height = h + 'px');
+    }
+  });
+}
+let fitTimer = null;
+window.addEventListener('resize', () => { clearTimeout(fitTimer); fitTimer = setTimeout(() => fitTables(), 150); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitTables());
 function csvText(l){
   const q = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
-  const head = ['Name','Transliteration','Origin','Meaning','Locale','Original spelling'];
-  const rows = l.items.map(exportRow).map(r => [r.name, r.tr, r.origin, r.meanings.concat(r.notes.map(noteText)).join(' · '), r.loc, r.sp]);
+  const head = ['Name','Meaning','Transliteration','Pronunciation','Original spelling','Origin','Locale','Favourite'];
+  const rows = l.items.map(exportRow).map(r => [r.name, (r.pos.length ? r.pos.join(', ') + ': ' : '') + r.meanings.concat(r.notes.map(noteText)).join(' · '), r.tr, r.pron, r.sp, r.origin, r.loc, r.fav ? '★' : '']);
   return '﻿' + [head].concat(rows).map(r => r.map(x => q(String(x || ''))).join(',')).join('\r\n') + '\r\n';
 }
 async function shareCSV(l, viaShare){
@@ -2471,10 +2612,10 @@ async function renderPrint(id){
       ${l.items.length ? `<p class="pnames">${l.items.map(it => `<span${displayWord(it).missing ? langAttr(it.lang) : ''}>${esc(dwText(it))}</span>`).join('<span class="sep"> · </span>')}</p>` : '<p class="muted">No names yet.</p>'}
       ${combos.length ? `<h2>2. Combinations</h2><ul class="pcombos">${[...combos].sort((a, b) => (b.fav ? 1 : 0) - (a.fav ? 1 : 0)).map(c => `<li><b>${esc(c.slots.slice(0, c.n).map(s => { const it = item(s); return it ? dwText(it) : '—'; }).join(' '))}</b>${c.fav ? ' <span aria-label="favourite">★</span>' : ''}</li>`).join('')}</ul>` : ''}
       <h2>${combos.length ? '3' : '2'}. Table</h2>
-      <div class="ptable-wrap"><table class="ptable"><thead><tr><th>Name</th><th>Transliteration</th><th>Origin</th><th>Meaning</th><th>Locale</th><th>Original spelling</th></tr></thead>
-      <tbody>${rows.map(r => `<tr><td><b>${esc(r.name)}</b></td><td>${esc(r.tr)}</td><td>${esc(r.origin)}</td><td>${withNotesHTML(r.meanings.map((m, i) => i ? esc(m) : `<b>${esc(m)}</b>`).join(' · '), r.notes)}</td><td>${esc(r.loc)}</td><td${r.spLang ? langAttr(r.spLang) : ''}>${esc(r.sp)}</td></tr>`).join('')}</tbody></table></div>
-      <p class="small muted pcredit">Meanings: most likely first, in bold; ✎ marks your own notes. Sources: names checked by hand, STEPBible lexicons (Tyndale House, CC BY 4.0), Wiktionary (CC BY-SA 4.0).</p>
+      ${nameTableHTML(rows)}
+      <p class="small muted pcredit">Meanings: most likely first, in bold; a coloured ✎ and tinted italics mark your own notes. Sources: names checked by hand, STEPBible lexicons (Tyndale House, CC BY 4.0), Wiktionary (CC BY-SA 4.0).</p>
     </article>`;
+  fitTables(v);
   $('#prBtn').onclick = () => window.print();
   $('#csvBtn').onclick = () => shareCSV(l, false);
   if ($('#csvShare')) $('#csvShare').onclick = () => shareCSV(l, true);
@@ -2730,7 +2871,7 @@ function normNm(n){
   const r = {};
   if (Array.isArray(n.m)) r.m = n.m.slice(0, 3).map(x => capStr(x, 200));
   if (Array.isArray(n.k)) r.k = n.k.slice(0, 4).map(x => capStr(x, 2)).filter(x => /^[mfus]$/.test(x));
-  ['tr','o','loc','sp'].forEach(f => { if (n[f]) r[f] = capStr(n[f], 200); });
+  ['tr','o','loc','sp','ipa'].forEach(f => { if (n[f]) r[f] = capStr(n[f], 200); });
   const u = cleanNotes(n.u); if (u.length) r.u = u;
   return Object.keys(r).length ? r : undefined;
 }
@@ -2742,6 +2883,7 @@ function normItem(i){
     en: i.en ? capStr(i.en, 200) : undefined, autoTr: i.autoTr ? capStr(i.autoTr, 200) : undefined, trTried: !!i.trTried, xlitTried: !!i.xlitTried,
     trSrc: ['entry','xlit'].includes(i.trSrc) ? i.trSrc : '', source: ['typed','datamuse','wikidata'].includes(i.source) ? i.source : 'wiktionary',
     nm: normNm(i.nm), fav: i.fav ? true : undefined, ord: Number.isFinite(i.ord) ? i.ord : undefined, url: safeUrl(i.url),
+    pos: Array.isArray(i.pos) ? i.pos.slice(0, 4).map(x => capStr(x, 30)) : (i.pos ? [capStr(i.pos, 30)] : undefined),
     saved: capStr(i.saved || new Date().toISOString(), 40)};
 }
 function normCombo(c){

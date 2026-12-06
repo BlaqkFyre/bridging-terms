@@ -123,6 +123,19 @@
 - [x] Tested with hostile data written straight to the database and a hostile backup file: no code runs, no javascript: links, hostile text shows as plain words
 - [x] Firebase API key restricted to blaqkfyre.github.io and localhost:8765 (Google Cloud → Credentials); GitHub secret-scanning alert is a false positive (Firebase web keys are public by design)
 
+## Done (v1.19.0, 6 Dec 2026) — list menus (design canvas page "List menus")
+- [x] A list has 3 menu levels: list actions (Export · Share · More, darker strip), views (Names · Combos · Table, square tabs) and that view's controls below a dashed line
+- [x] Tap a name in a list → quick look (Open full page · ★ Favourite · ✎ Note · Name websites · Remove from this list); Remove moved off the name cards
+- [x] Combos: one control row — Boxes 2 | 3 | 4 and a Simple ⇄ Details switch
+- [x] Table: 2 rows per name — Name | Meaning, then Transliteration | Pronunciation | Original spelling | Origin | Locale; Meaning and Pronunciation line up; short headings on phones; same table in Print/PDF; CSV gains Pronunciation and Favourite columns
+- [x] Table: ★/☆ before each name (tap to toggle); all columns the same width, sized to the longest entry (no cut-off text; scrolls sideways on narrow phones); rows the same height
+- [x] Notes: a ✎ before the meanings — coloured when the name has your notes, outlined when not (tap to open notes, in the list and table); notes show after the meanings in tinted italics, so the pencil never wraps away from its word
+- [x] Pronunciation (IPA) for 5,609 stored names from Wiktionary; older saved names pick it up
+- [x] Search: Girl / Boy / Unisex toggles for name suggestions (each can be switched off; at least one stays on)
+- [x] Words: type chips (noun, verb, adjective…) on the word page, on saved words and in the table
+- [x] Names files are fetched with the app version, so phones get fresh data after each update
+- Found: the Internet Archive now redirects to a server that blocks other sites, so the old Yonge (1884) name book can't load (only used as a last-resort "old reading")
+
 ## Next (names & lists)
 - [ ] More hand-checked names in batches (next: top 1,000 given names, then common surnames)
 - [ ] German Wiktionary names (rich surname origins) translated to English at build time

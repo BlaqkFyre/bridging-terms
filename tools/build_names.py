@@ -17,7 +17,7 @@ Each name entry (short keys keep the files small):
   m   meanings, most likely first (1-3 short items)
   loc locale, when the name means "from a place"
   sp  original spelling           via  name it comes from (e.g. Tania -> Tatiana)
-  src sources: c = checked by hand, w = Wiktionary, b = STEPBible
+  ipa pronunciation (Wiktionary)   src sources: c = checked by hand, w = Wiktionary, b = STEPBible
 """
 import json, re, sys, os, unicodedata
 from collections import defaultdict
@@ -120,6 +120,12 @@ def from_wiktionary(path):
                 e = out[key(word)] = {'n': word, 'k': [], 'm': [], 'src': ['w']}
             for k in kinds:
                 if k not in e['k']: e['k'].append(k)
+            # pronunciation (IPA), the first one Wiktionary lists (usually UK / Received Pronunciation)
+            if 'ipa' not in e:
+                for snd in j.get('sounds', []):
+                    ipa = (snd.get('ipa') or '').strip()
+                    if re.fullmatch(r"[/\[][^<>\"]{1,40}[/\]]", ipa):
+                        e['ipa'] = ipa; break
             # where the name comes from (Tania -> Tatiana)
             glosses = ' '.join(' '.join(s.get('glosses', [])) for s in senses[:4])
             ety = j.get('etymology_text', '') or ''
