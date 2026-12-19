@@ -44,5 +44,44 @@ service cloud.firestore {
         allow delete: if signedIn() && (kind == 'items' || kind == 'combos');
       }
     }
+
+    // ---------- Lexie (https://blaqkfyre.github.io/lexie/): Link devices ----------
+    // Kept apart from Bridging Terms: Lexie signs in under its own Firebase app name (its own anonymous
+    // account) and only ever uses lexieSync. The source for this block is the Lexie repo's js/cloud.js and js/sync.js.
+    // A set of linked devices is reachable only by its private 24-character code; nobody can list the codes.
+    // Each saved word is one document; a removed word stays as { deleted: true, updatedAt }.
+    match /lexieSync/{code} {
+      function lxSignedIn() { return request.auth != null; }
+      function lxGoodCode() { return code.matches('^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{24}$'); }
+
+      allow get: if lxSignedIn() && lxGoodCode();
+      allow list: if false;
+      allow create: if lxSignedIn() && lxGoodCode()
+        && request.resource.data.keys().hasOnly(['owner', 'created'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.created is number;
+      allow update: if false;
+      // Only the device that started syncing can end it for everyone.
+      allow delete: if lxSignedIn() && resource.data.owner == request.auth.uid;
+
+      match /entries/{id} {
+        function lxParent() { return /databases/$(database)/documents/lexieSync/$(code); }
+        function lxGoodEntry(d) {
+          return id.matches('^[A-Za-z0-9_-]{1,40}$')
+            && d.keys().hasOnly(['raw', 'savedAt', 'updatedAt', 'notes', 'pick', 'tags', 'flag', 'deleted'])
+            && d.updatedAt is number && d.deleted is bool
+            && (d.deleted == true
+              || (d.raw is string && d.raw.size() > 0 && d.raw.size() <= 200000
+                && d.savedAt is number
+                && d.notes is map && d.notes.size() <= 200
+                && d.tags is list && d.tags.size() <= 20
+                && d.flag is bool
+                && (d.pick == null || d.pick is map)));
+        }
+        allow read: if lxSignedIn() && lxGoodCode() && exists(lxParent());
+        allow create, update: if lxSignedIn() && lxGoodCode() && exists(lxParent()) && lxGoodEntry(request.resource.data);
+        allow delete: if lxSignedIn() && get(lxParent()).data.owner == request.auth.uid;
+      }
+    }
   }
 }
